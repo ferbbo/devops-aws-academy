@@ -1,17 +1,17 @@
 {
   "name": "devops-aws-academy",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Curso interactivo de DevOps y seguridad en AWS, en español.",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check",
+    "dev": "node scripts/build.mjs --lenient && npx --yes serve dist"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "devDependencies": {
     "highlight.js": "^11.12.0",
     "js-yaml": "^4.3.2",
     "marked": "^12.0.2"
-  }
+  },
+  "private": true,
+  "type": "module"
 }

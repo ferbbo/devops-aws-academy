@@ -95,6 +95,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 .page.narrow { max-width: 760px; }
 .scrim { display: none; }
 
+.side-tools { display: none; }
 .side-phase { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 18px 8px 6px; }
 .side-phase:first-child { margin-top: 0; }
 .side-mod { border-radius: var(--r); }
@@ -319,7 +320,7 @@ legend { font-weight: 600; padding: 0; margin-bottom: 6px; font-size: 0.97rem; }
 .result { position: sticky; top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + 16px); display: flex; flex-direction: column; gap: 16px; }
 .verdict { display: flex; flex-direction: column; gap: 6px; }
 .verdict h2 { font-size: 1.5rem; }
-.verdict .big-cost { font-family: var(--font-mono); font-size: 1.6rem; color: var(--cost); font-variant-numeric: tabular-nums; }
+.verdict .big-cost { margin: 0; font-family: var(--font-mono); font-size: 1.6rem; color: var(--cost); font-variant-numeric: tabular-nums; }
 .tiers { display: grid; gap: 6px; }
 .tier { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: start; }
 .tier-name { font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding-top: 7px; }
@@ -392,10 +393,10 @@ legend { font-weight: 600; padding: 0; margin-bottom: 6px; font-size: 0.97rem; }
   .audit-top { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .brand span { display: none; }
-  .topnav { margin-left: 0; }
-  .topnav a { padding: 6px 8px; font-size: 0.85rem; }
-  .pill { display: none; }
+  .topnav { display: none; }
+  .side-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; }
+  .side-tools a { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r); text-decoration: none; color: var(--ink); font-size: 0.88rem; font-weight: 500; text-align: center; }
+  .side-tools a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
   .ladder { grid-template-columns: minmax(0, 1fr); }
   .step { min-height: 0; flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 10px; border-radius: var(--r); border-bottom-width: 1px; border-left-width: 3px; flex-wrap: wrap; }
   .mod > summary { grid-template-columns: 40px minmax(0, 1fr); }

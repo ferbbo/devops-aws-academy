@@ -14,6 +14,7 @@ import hljs from 'highlight.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const CHECK = args.includes('--check');
+const LENIENT = args.includes('--lenient'); // compila aunque haya lecciones con errores (quedan como pendientes)
 const ONLY = args.filter((a) => /^m\d\d$/.test(a));
 
 hljs.registerLanguage('hcl', (h) => ({
@@ -185,7 +186,15 @@ for (const mod of cur.modules) {
       continue;
     }
     if (ONLY.length && !ONLY.includes(mod.id) && CHECK) continue;
-    const parsed = parseLesson(file, l.id);
+    const before = errors.length;
+    let parsed = parseLesson(file, l.id);
+    if (LENIENT && errors.length > before) {
+      warnings.push(...errors.splice(before).map((e) => `con errores, omitida: ${e}`));
+      outMod.lessons.push({ id: l.id, title: l.title, pending: true, minutes: 0, summary: l.scope });
+      parsed = null;
+    } else if (!parsed) {
+      outMod.lessons.push({ id: l.id, title: l.title, pending: true, minutes: 0, summary: l.scope });
+    }
     if (parsed) {
       done++;
       totalWords += parsed.words;
