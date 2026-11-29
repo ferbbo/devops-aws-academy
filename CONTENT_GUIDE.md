@@ -117,7 +117,8 @@ Párrafo que abre con el problema.
     para aceptar variantes válidas, por ejemplo `["docker", "build", "-t"]`.
   - `any` (opcional): basta con que aparezca uno, por ejemplo `["--region", "aws_region"]`.
   - `solution`: un comando en una sola línea que cumple `must` (el build lo comprueba).
-  - `output`: salida simulada realista y corta (bloque `|`). Puede ir vacío con `""`.
+  - `output`: salida simulada realista y corta (bloque `|`). Puede ir vacío con `""`. Si la primera
+    línea de la salida empieza con espacios (tablas de psql), usa `|2` en vez de `|`.
   - Los pasos forman una secuencia con sentido (diagnosticar, cambiar, verificar).
 - `lab` (opcional, úsalo cuando el tema se pueda practicar en una cuenta real): pasos verificables,
   costo estimado y limpieza. Los labs deben caber en el presupuesto del alumno.
