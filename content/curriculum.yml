@@ -1,0 +1,362 @@
+# Fuente de verdad del currículo. El build valida que cada lección exista en content/<módulo>/<id>.md
+# "scope" es la guía para quien escribe la lección: qué debe cubrir.
+course:
+  title: "DevOps AWS Academy"
+  tagline: "De un servidor de $5 a producción segura en AWS, y cómo cobrar por saberlo."
+
+phases:
+  - id: f0
+    title: "Orientación"
+    goal: "Entender el mapa completo y el método de estudio."
+  - id: f1
+    title: "Fundamentos"
+    goal: "Linux, redes y la cuenta de AWS bien configurada."
+  - id: f2
+    title: "AWS núcleo"
+    goal: "Red, cómputo, datos y entrega: elegir cada pieza con criterio."
+  - id: f3
+    title: "Automatización"
+    goal: "Contenedores, pipelines, infraestructura como código y operación."
+  - id: f4
+    title: "Seguridad"
+    goal: "Endurecer, detectar y recuperarse."
+  - id: f5
+    title: "Escalar y cobrar"
+    goal: "Crecer por etapas, aplicar todo a casos reales y venderlo como consultoría."
+
+modules:
+  - id: m00
+    phase: f0
+    title: "Cómo usar este curso"
+    summary: "El método, el mapa de DevOps y la escalera de infraestructura que guía todas las decisiones."
+    lessons:
+      - id: m00-l01
+        title: "Método de estudio y ruta de 8 semanas"
+        scope: "Cómo estudiar: leer, terminal simulada, lab real, quiz. Ruta semanal. Regla de destruir labs."
+      - id: m00-l02
+        title: "El mapa DevOps: qué problema resuelve cada pieza"
+        scope: "Ciclo plan-build-test-release-deploy-operate-observe. Qué es y qué no es DevOps. Mapa de herramientas del curso."
+      - id: m00-l03
+        title: "La escalera de infraestructura"
+        scope: "Etapas 0 a 4 con costo mensual, cuándo subir de etapa, señales. Modelo mental central del curso."
+
+  - id: m01
+    phase: f1
+    title: "Linux, redes y HTTP para producción"
+    summary: "Lo que un servidor necesita para no caerse ni ser tomado: procesos, red, TLS, SSH y reverse proxy."
+    lessons:
+      - id: m01-l01
+        title: "Linux de servidor: usuarios, permisos, systemd y logs"
+        scope: "Usuarios y sudo, permisos (chmod/chown), systemd units para una app Node, journalctl, df/free/top/ss. Qué revisar cuando 'el servidor está lento'."
+      - id: m01-l02
+        title: "Redes esenciales: IP, CIDR, puertos y DNS"
+        scope: "IPv4 pública vs privada, notación CIDR con ejemplos (/16, /24, /32), puertos y sockets, TCP vs UDP, resolución DNS paso a paso, dig/curl/ss/nc para diagnosticar."
+      - id: m01-l03
+        title: "HTTP, TLS y certificados"
+        scope: "Anatomía de request/response, códigos, cabeceras clave, handshake TLS simplificado, cadena de certificados, Let's Encrypt, HSTS, openssl s_client y curl -v para depurar."
+      - id: m01-l04
+        title: "SSH seguro y endurecimiento básico de un servidor"
+        scope: "Llaves ed25519, sshd_config (sin root, sin password), ufw, fail2ban, unattended-upgrades, usuario de despliegue sin privilegios. Checklist de hardening de 15 minutos."
+      - id: m01-l05
+        title: "Reverse proxy: Nginx y Caddy delante de tu app"
+        scope: "Por qué un proxy, config Nginx para API Node + SPA estática, TLS con certbot, Caddy como alternativa con TLS automático, cabeceras X-Forwarded-*, límites de body y timeouts, gzip/brotli."
+
+  - id: m02
+    phase: f1
+    title: "AWS: cuenta, IAM y costos"
+    summary: "Abrir y blindar una cuenta, entender identidad y permisos, y no llevarte sorpresas en la factura."
+    lessons:
+      - id: m02-l01
+        title: "Cómo pensar AWS: regiones, zonas y responsabilidad compartida"
+        scope: "Regiones y AZ, servicios globales vs regionales, cómo elegir región (latencia desde LATAM, precio, servicios), modelo de responsabilidad compartida con ejemplos por servicio (EC2 vs RDS vs Lambda)."
+      - id: m02-l02
+        title: "Cuenta segura desde el día 1"
+        scope: "Root user: MFA y no usarlo; IAM Identity Center para acceso humano; contactos alternos; bloquear regiones no usadas; no crear access keys de larga vida. Checklist del día 1."
+      - id: m02-l03
+        title: "Control de costos: presupuestos, alertas y créditos"
+        scope: "AWS Budgets con alertas por correo, Cost Explorer, Cost Anomaly Detection, cómo funcionan los créditos de cuentas nuevas y la capa gratuita, los 6 cobros sorpresa clásicos (NAT, IPv4 pública, EBS huérfanos, snapshots, transferencia de datos, logs sin retención)."
+      - id: m02-l04
+        title: "IAM a fondo: identidades, roles y políticas"
+        scope: "Principal, acción, recurso, condición. Políticas de identidad vs de recurso, roles y assume-role, trust policy, lógica de evaluación (deny explícito gana), leer y escribir una política JSON, instance profiles."
+      - id: m02-l05
+        title: "AWS CLI, perfiles y acceso temporal"
+        scope: "Instalar CLI v2, aws configure sso, perfiles con nombre, sts get-caller-identity, --query y --output, por qué nunca llaves en ~/.aws de larga vida, CloudShell."
+
+  - id: m03
+    phase: f2
+    title: "Redes en AWS: VPC"
+    summary: "Diseñar la red donde vive todo, sin pagar de más ni dejar puertas abiertas."
+    lessons:
+      - id: m03-l01
+        title: "Anatomía de una VPC"
+        scope: "VPC, subnets por AZ, tablas de rutas, internet gateway, qué hace 'pública' a una subnet, planificación de CIDR, la VPC por defecto y por qué no usarla en producción."
+      - id: m03-l02
+        title: "Security groups y NACLs"
+        scope: "Stateful vs stateless, reglas por referencia a otro security group, patrón web-app-db, errores comunes (0.0.0.0/0 en 22 y 5432), cómo auditar SGs con CLI."
+      - id: m03-l03
+        title: "Salida a internet desde subnets privadas y lo que cuesta"
+        scope: "NAT gateway (precio fijo + por GB), alternativas baratas: subnets públicas con SG estricto, instancia NAT, VPC endpoints gateway (S3/DynamoDB gratis) e interface, IPv6 con egress-only. Tabla de decisión por presupuesto."
+      - id: m03-l04
+        title: "Diseños de VPC por presupuesto y acceso admin sin bastión"
+        scope: "Tres diseños: mínimo (1 subnet pública), estándar (pública+privada, 2 AZ), alta disponibilidad. SSM Session Manager en vez de SSH abierto y bastión, port forwarding a RDS con SSM."
+
+  - id: m04
+    phase: f2
+    title: "Cómputo: dónde corre tu código"
+    summary: "EC2, Lightsail, contenedores administrados y serverless: qué elegir según carga, equipo y dinero."
+    lessons:
+      - id: m04-l01
+        title: "EC2 sin misterios"
+        scope: "Familias y tamaños (t4g, m, c), Graviton/ARM, AMIs, EBS gp3, user data, instance profile, IMDSv2, on-demand vs Savings Plans vs spot, burstable credits de las t."
+      - id: m04-l02
+        title: "Lightsail y VPS: cuándo es suficiente"
+        scope: "Qué incluye Lightsail (precio fijo con transferencia), límites, comparación con EC2 y con VPS externos, migración posterior a EC2 (snapshot export). Ser honesto: para muchos MVP basta."
+      - id: m04-l03
+        title: "Contenedores administrados: ECS, Fargate y ECR"
+        scope: "Cluster, task definition, service, Fargate vs EC2 launch type, redes awsvpc, roles de task vs execution, costo de una task pequeña 24/7, ECS Exec, por qué no EKS todavía."
+      - id: m04-l04
+        title: "Serverless y PaaS: Lambda, App Runner y compañía"
+        scope: "Lambda (modelo de cobro, cold starts, límites, cuándo encaja: webhooks, cron, picos), Lambda Function URLs y API Gateway HTTP API, App Runner, Amplify Hosting para frontends. Limitaciones con conexiones a Postgres."
+      - id: m04-l05
+        title: "Matriz de decisión de cómputo"
+        scope: "Tabla comparativa por costo base, esfuerzo operativo, escalado, tiempo de despliegue. Árbol de decisión. Ejemplos: API NestJS con jobs programados, dashboard Next.js, SPA estática, webhook de bot."
+
+  - id: m05
+    phase: f2
+    title: "Datos: PostgreSQL, S3 y respaldos"
+    summary: "La parte que no se puede perder: bases de datos, archivos y la prueba de que puedes restaurarlos."
+    lessons:
+      - id: m05-l01
+        title: "PostgreSQL en producción: RDS, Aurora o en tu servidor"
+        scope: "Self-hosted en la misma instancia (barato, tú respondes), RDS (backups, parches, Multi-AZ), Aurora Serverless v2, comparación de costo y riesgo. Cuándo migrar de uno a otro."
+      - id: m05-l02
+        title: "RDS bien configurado"
+        scope: "Subnet group privado, security group solo desde la app, cifrado, parameter group, forzar SSL, usuario de aplicación sin superuser y con permisos mínimos, límite de conexiones y pooling (PgBouncer, RDS Proxy, pool de Prisma)."
+      - id: m05-l03
+        title: "S3 a fondo"
+        scope: "Buckets privados por defecto, Block Public Access, presigned URLs para subida y descarga, versioning, lifecycle rules, clases de almacenamiento, CORS de bucket, política de bucket mínima. Paridad con MinIO en desarrollo."
+      - id: m05-l04
+        title: "Backups y restauración que sí funcionan"
+        scope: "Backups automáticos y PITR en RDS, snapshots manuales, pg_dump a S3 con cron para self-hosted, cifrado y retención, copia entre regiones, y el simulacro de restore: un backup no probado no existe."
+      - id: m05-l05
+        title: "Migraciones de base de datos sin tumbar producción"
+        scope: "prisma migrate deploy vs dev, dónde correr migraciones en el pipeline, patrón expand/contract, migraciones compatibles hacia atrás, locks peligrosos (índices CONCURRENTLY, columnas NOT NULL), plan de rollback."
+
+  - id: m06
+    phase: f2
+    title: "Entrega: DNS, TLS, CDN y balanceadores"
+    summary: "Cómo llega el usuario a tu aplicación: dominio, certificado, caché y distribución de tráfico."
+    lessons:
+      - id: m06-l01
+        title: "DNS con Route 53"
+        scope: "Hosted zones, registros A/AAAA/CNAME/ALIAS/TXT/MX, TTL, delegar un dominio comprado en otro registrador, subdominios por entorno, health checks y failover básico, costo."
+      - id: m06-l02
+        title: "Certificados: ACM y Let's Encrypt"
+        scope: "ACM gratis para CloudFront/ALB (validación DNS, us-east-1 para CloudFront), no exportable a EC2 clásico, Let's Encrypt/certbot/Caddy en instancia, renovación automática y cómo vigilar expiración."
+      - id: m06-l03
+        title: "SPAs y sitios estáticos con S3 y CloudFront"
+        scope: "Bucket privado + Origin Access Control, default root object, fallback de SPA (403/404 a index.html o función), cache-control por tipo de archivo (hash inmutable vs index.html), invalidaciones, cabeceras de seguridad con response headers policy, costo real."
+      - id: m06-l04
+        title: "Load balancers: cuándo pagar por un ALB"
+        scope: "ALB: listeners, target groups, health checks, reglas por host/path, terminación TLS. Costo base mensual. Alternativas sin ALB (Caddy en instancia, CloudFront directo a EC2 con VPC origin). Señales de que ya lo necesitas."
+
+  - id: m07
+    phase: f3
+    title: "Docker para producción"
+    summary: "Pasar de 'funciona en mi compose' a imágenes pequeñas, seguras y reproducibles."
+    lessons:
+      - id: m07-l01
+        title: "Dockerfile de producción para Node y NestJS"
+        scope: "Multi-stage, monorepo pnpm (pnpm fetch, pnpm deploy --filter), Prisma generate, usuario no root, NODE_ENV, señales y PID 1 (tini / node directo), HEALTHCHECK. Dockerfile completo comentado."
+      - id: m07-l02
+        title: "Imágenes pequeñas y seguras"
+        scope: ".dockerignore, imagen base (slim, alpine, distroless) y sus trade-offs, fijar versiones por digest, no hornear secretos (build secrets), escaneo con Trivy y docker scout, leer un reporte de CVE y priorizar."
+      - id: m07-l03
+        title: "Docker Compose en un servidor de producción"
+        scope: "compose.prod.yml: restart policies, healthchecks, límites de memoria, redes internas, volúmenes, logging driver con rotación, variables desde archivo fuera del repo, Caddy como proxy en compose, actualización con pull + up -d."
+      - id: m07-l04
+        title: "Registro de imágenes con ECR"
+        scope: "Crear repositorio, login, tags inmutables, tag por SHA de commit, scan on push, lifecycle policy para borrar imágenes viejas, pull desde EC2 con instance profile, costo."
+
+  - id: m08
+    phase: f3
+    title: "CI/CD con GitHub Actions"
+    summary: "Que cada cambio se pruebe y se despliegue solo, sin llaves de AWS guardadas en GitHub."
+    lessons:
+      - id: m08-l01
+        title: "CI: el pipeline de verificación"
+        scope: "Workflow, jobs, steps, runners. Lint + typecheck + test + build para monorepo pnpm, caché, servicio Postgres para tests, matrices, concurrency, branch protection y required checks."
+      - id: m08-l02
+        title: "GitHub Actions a AWS sin llaves: OIDC"
+        scope: "Por qué no access keys en secrets, proveedor OIDC en IAM, trust policy restringida por repo y rama/entorno, aws-actions/configure-aws-credentials, permisos mínimos del rol de despliegue."
+      - id: m08-l03
+        title: "Desplegar el backend: de la imagen al servidor"
+        scope: "Build y push a ECR con tag de SHA; despliegue a EC2 con SSM Run Command (sin SSH) y docker compose; despliegue a ECS con actualización de task definition; verificación post-despliegue con health check."
+      - id: m08-l04
+        title: "Desplegar frontends: S3, CloudFront y entornos de preview"
+        scope: "Build de SPA con variables por entorno, aws s3 sync con cache-control correcto, invalidación, entornos de preview por pull request, despliegue de Next.js (standalone en contenedor) frente a SPA."
+      - id: m08-l05
+        title: "Estrategias de despliegue, aprobaciones y rollback"
+        scope: "Rolling, blue/green, canary en términos prácticos; GitHub Environments con aprobación manual y secretos por entorno; rollback por tag de imagen; dónde van las migraciones; feature flags."
+
+  - id: m09
+    phase: f3
+    title: "Infraestructura como código con Terraform"
+    summary: "Que tu infraestructura sea un repositorio revisable y repetible, no clics en la consola."
+    lessons:
+      - id: m09-l01
+        title: "Por qué IaC y primeros recursos"
+        scope: "Problema de los clics, Terraform vs CloudFormation/CDK/Pulumi/OpenTofu en dos párrafos, providers, resources, data sources, init/plan/apply/destroy, leer un plan."
+      - id: m09-l02
+        title: "State remoto y seguro"
+        scope: "Qué es el state y por qué es sensible, backend S3 con cifrado, versioning y bloqueo nativo (use_lockfile), no commitear tfstate, importar recursos existentes, drift."
+      - id: m09-l03
+        title: "Variables, outputs y módulos"
+        scope: "Variables con tipo y validación, tfvars, locals, outputs, módulos propios y del registry (terraform-aws-modules/vpc), versionado de módulos y providers, for_each."
+      - id: m09-l04
+        title: "Entornos: staging y producción sin copiar y pegar"
+        scope: "Directorios por entorno vs workspaces, estructura recomendada de repo, cuentas separadas como ideal, default_tags, nombres consistentes, costos de duplicar entornos y cómo abaratar staging."
+      - id: m09-l05
+        title: "Terraform en el pipeline"
+        scope: "fmt y validate, plan en pull request como comentario, apply con aprobación, rol OIDC separado para plan (lectura) y apply, escaneo con checkov/trivy config, detección de drift programada."
+
+  - id: m10
+    phase: f3
+    title: "Observabilidad y operación"
+    summary: "Saber que algo falla antes que tu cliente, y tener un plan cuando pase."
+    lessons:
+      - id: m10-l01
+        title: "Logs útiles"
+        scope: "Logs estructurados JSON (pino), niveles, request id, no loguear secretos ni PII, CloudWatch Logs (agente/awslogs driver), retención y costo, Logs Insights con consultas de ejemplo."
+      - id: m10-l02
+        title: "Métricas y alarmas que valen la pena"
+        scope: "Cuatro señales doradas, métricas de CloudWatch por servicio (EC2, RDS, ALB), memoria y disco con el agente, alarmas a SNS/correo, evitar fatiga de alertas, las 8 alarmas mínimas de un proyecto pequeño."
+      - id: m10-l03
+        title: "Health checks y monitoreo externo"
+        scope: "Endpoints /health y /ready (liveness vs readiness, dependencia de BD), monitoreo de uptime externo, Route 53 health checks, CloudWatch Synthetics, página de estado, vigilar expiración de certificados y dominios."
+      - id: m10-l04
+        title: "Runbooks, incidentes y postmortems"
+        scope: "Runbook mínimo por servicio, severidades, quién decide, comunicación al cliente, línea de tiempo, postmortem sin culpas con acciones, plantillas."
+      - id: m10-l05
+        title: "FinOps para proyectos pequeños"
+        scope: "Leer la factura por servicio y por tag, etiquetado obligatorio, rightsizing con Compute Optimizer, Savings Plans y RDS reserved, apagar entornos no productivos, gp2 a gp3, Graviton, costo de transferencia de datos."
+
+  - id: m11
+    phase: f4
+    title: "Seguridad en AWS"
+    summary: "Reducir lo que un atacante puede tocar, guardar bien los secretos y enterarte cuando algo raro pasa."
+    lessons:
+      - id: m11-l01
+        title: "Modelo de amenazas para proyectos pequeños"
+        scope: "Activos, actores, vectores realistas (credenciales filtradas, bots escaneando, dependencias, errores de configuración), STRIDE simplificado, matriz probabilidad-impacto, priorizar con poco tiempo."
+      - id: m11-l02
+        title: "Mínimo privilegio en la práctica"
+        scope: "De AdministratorAccess a políticas ajustadas, IAM Access Analyzer (hallazgos externos y generación de políticas desde CloudTrail), credential report, condiciones útiles, permission boundaries, roles por carga de trabajo."
+      - id: m11-l03
+        title: "Secretos: dónde viven y cómo rotan"
+        scope: "Qué es un secreto, .env en servidor y sus riesgos, SSM Parameter Store SecureString vs Secrets Manager (costo y rotación), inyección en ECS y en EC2 al arrancar, rotación, qué hacer cuando un secreto llega a git."
+      - id: m11-l04
+        title: "Cifrado en reposo y en tránsito"
+        scope: "KMS: llaves administradas por AWS vs por el cliente, políticas de llave, cifrado por defecto en EBS/S3/RDS, forzar TLS (bucket policy aws:SecureTransport, rds.force_ssl), TLS entre proxy y app, cuándo importa el cifrado de campo."
+      - id: m11-l05
+        title: "Detección: CloudTrail, GuardDuty, Config y Security Hub"
+        scope: "Qué registra CloudTrail y trail multi-región a S3, GuardDuty y sus hallazgos típicos, AWS Config, Security Hub con el estándar AWS Foundational Security Best Practices, costo aproximado en cuentas pequeñas, alertas a correo con EventBridge."
+      - id: m11-l06
+        title: "Superficie de ataque: red, S3 e instancias"
+        scope: "Auditar security groups abiertos, puertos de base de datos expuestos, Block Public Access a nivel de cuenta, IMDSv2 obligatorio, parches con SSM Patch Manager, Inspector, snapshots y AMIs públicas por error."
+
+  - id: m12
+    phase: f4
+    title: "Seguridad de aplicaciones y cadena de suministro"
+    summary: "Los fallos que viven en tu código, tus dependencias y tu pipeline."
+    lessons:
+      - id: m12-l01
+        title: "OWASP Top 10 aterrizado a una API Node"
+        scope: "Control de acceso roto (IDOR, multi-tenant), inyección (SQL con query raw, validación con zod/class-validator), SSRF, mala configuración, fallos criptográficos. Ejemplo vulnerable y corregido en NestJS/TypeScript por cada uno."
+      - id: m12-l02
+        title: "Autenticación y sesiones sin agujeros"
+        scope: "Cookies de sesión (HttpOnly, Secure, SameSite) vs JWT en localStorage, expiración y revocación, OIDC con state/nonce/PKCE, magic links (expiración, un solo uso), hash de contraseñas, protección CSRF, API keys por comercio."
+      - id: m12-l03
+        title: "Webhooks seguros"
+        scope: "Verificar firma HMAC sobre el cuerpo crudo con comparación en tiempo constante, token de verificación, protección contra replay, idempotencia con id de evento, responder rápido y procesar en cola, no confiar en el contenido. Ejemplo con webhook de mensajería."
+      - id: m12-l04
+        title: "Abuso, rate limiting y WAF"
+        scope: "Rate limiting por IP y por cuenta (throttler, Nginx limit_req), límites de gasto en APIs de pago por uso como LLM, AWS WAF con reglas administradas y rate-based (costo), bots, protección de endpoints de login, Shield Standard."
+      - id: m12-l05
+        title: "Dependencias y cadena de suministro"
+        scope: "Lockfile y pnpm install --frozen-lockfile, pnpm audit, Dependabot/Renovate, ataques de typosquatting y scripts postinstall, fijar actions por SHA, permisos mínimos de GITHUB_TOKEN, secret scanning y push protection, gitleaks, publicación a npm con provenance y 2FA."
+      - id: m12-l06
+        title: "Cabeceras, CORS y CSP"
+        scope: "CORS bien entendido (qué protege y qué no, credenciales, lista de orígenes), helmet, HSTS, X-Content-Type-Options, frame-ancestors, CSP para una SPA paso a paso con modo report-only, cómo probar con curl y securityheaders."
+
+  - id: m13
+    phase: f4
+    title: "Resiliencia y respuesta a incidentes"
+    summary: "Asumir que algo va a fallar y practicar la recuperación antes de necesitarla."
+    lessons:
+      - id: m13-l01
+        title: "RPO, RTO y plan de recuperación"
+        scope: "Definir RPO y RTO con el dueño del negocio, estrategias (backup y restore, pilot light, warm standby) con costo, inventario de lo que hay que recuperar (BD, archivos, secretos, DNS, IaC), plan de una página."
+      - id: m13-l02
+        title: "Respuesta a incidentes de seguridad"
+        scope: "Playbooks: access key filtrada, instancia comprometida, bucket expuesto, cuenta de GitHub comprometida. Contener, preservar evidencia (snapshots, logs), erradicar, recuperar, notificar. Comandos concretos de contención."
+      - id: m13-l03
+        title: "Simulacros: practicar la caída"
+        scope: "Game day de restore de base de datos cronometrado, simular caída de instancia, rotación de un secreto en caliente, qué medir, cómo documentar el resultado, frecuencia recomendada."
+
+  - id: m14
+    phase: f5
+    title: "Escalar por etapas"
+    summary: "Qué cambiar, en qué orden y cuánto cuesta, desde una instancia hasta alta disponibilidad."
+    lessons:
+      - id: m14-l01
+        title: "La escalera completa con costos"
+        scope: "Etapas 0 a 4 en detalle con diagrama, componentes, costo mensual desglosado y riesgo aceptado en cada una. Disparadores concretos para subir (métricas, ingresos, SLA)."
+      - id: m14-l02
+        title: "Apps sin estado, colas y trabajos en segundo plano"
+        scope: "Requisitos para escalar horizontalmente (sesiones, archivos, cron duplicado), SQS con workers, dead-letter queues, idempotencia, jobs programados con EventBridge Scheduler en vez de cron dentro de la app, locks distribuidos simples con Postgres."
+      - id: m14-l03
+        title: "Auto scaling, Multi-AZ y caché"
+        scope: "Auto Scaling de ECS por CPU/requests, RDS Multi-AZ y réplicas de lectura, ElastiCache/Valkey, caché en CloudFront para API, pruebas de carga con k6 para saber el límite antes de escalar."
+      - id: m14-l04
+        title: "Lo que todavía no necesitas"
+        scope: "Kubernetes/EKS, microservicios, multi-región, service mesh: costo real y señales de cuándo sí. Multi-cuenta con AWS Organizations y por qué separar prod sí vale la pena pronto."
+
+  - id: m15
+    phase: f5
+    title: "Casos prácticos"
+    summary: "Tres proyectos reales anonimizados, llevados a producción etapa por etapa, y una plantilla para el tuyo."
+    lessons:
+      - id: m15-l01
+        title: "Caso A: SaaS de fidelización con API y dos frontends"
+        scope: "API NestJS + 2 SPAs Vite + Postgres + S3 + correo + OIDC. Arquitectura etapa 1 y 2, costo, pipeline, hallazgos de seguridad."
+      - id: m15-l02
+        title: "Caso B: bot conversacional con webhooks e IA"
+        scope: "API NestJS con webhooks de mensajería, LLM externo, jobs programados, Postgres, dashboard Next.js. Arquitectura, costo, riesgos propios."
+      - id: m15-l03
+        title: "Caso C: librería de componentes y su documentación"
+        scope: "Monorepo de librería React publicada en npm con Storybook. Hosting de docs, seguridad de publicación."
+      - id: m15-l04
+        title: "Caso D: plantilla para tu propio proyecto"
+        scope: "Hoja de trabajo para diseñar la arquitectura de cualquier proyecto con el método del curso."
+
+  - id: m16
+    phase: f5
+    title: "Consultoría: convertir el conocimiento en ingresos"
+    summary: "Qué vender, cómo auditar con método, cómo escribir el informe y cuánto cobrar."
+    lessons:
+      - id: m16-l01
+        title: "Qué vendes: paquetes de servicio"
+        scope: "Auditoría express (diagnóstico), hardening, puesta en producción, migración, acompañamiento mensual. Entregables de cada uno, duración típica, a quién sirve. Posicionamiento para proyectos pequeños."
+      - id: m16-l02
+        title: "Alcance, autorización y ética"
+        scope: "Carta de autorización, reglas de enfrentamiento, acceso de solo lectura (rol con SecurityAudit y ReadOnlyAccess vía assume-role con ExternalId), confidencialidad, qué nunca hacer sin permiso escrito, manejo de datos sensibles encontrados."
+      - id: m16-l03
+        title: "Metodología de auditoría en 6 pasos"
+        scope: "Descubrimiento, inventario, revisión automática (Prowler, Trivy, checkov, gitleaks) y manual, análisis de costo, priorización, presentación. Comandos de cada herramienta y cómo interpretar la salida sin ahogarse en falsos positivos."
+      - id: m16-l04
+        title: "El informe que el cliente entiende"
+        scope: "Resumen ejecutivo, tabla de hallazgos con severidad, evidencia, impacto de negocio, recomendación y esfuerzo; hoja de ruta 30/60/90 días; cómo redactar un hallazgo; ejemplo completo de hallazgo."
+      - id: m16-l05
+        title: "Cotizar y conseguir los primeros clientes"
+        scope: "Precio por valor vs por hora, rangos orientativos para LATAM, propuesta de una página, usar tus propios proyectos como portafolio, auditoría gratuita acotada como gancho, retención con acompañamiento mensual, errores al empezar."
