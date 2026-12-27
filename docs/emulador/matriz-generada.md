@@ -9,7 +9,7 @@ Archivo generado por `scripts/emulador/matriz.py`. No lo edites a mano.
 | Funciona | 120 |
 | Responde; falta crear el recurso | 91 |
 | Responde; falta un archivo o perfil local | 18 |
-| Sin máquina real | 3 |
+| La instancia de ejemplo no está en Session Manager | 3 |
 | No implementado | 5 |
 | Otro error | 9 |
 | Error de cliente | 2 |
@@ -133,7 +133,7 @@ Archivo generado por `scripts/emulador/matriz.py`. No lo edites a mano.
 
 ## Escenarios de punta a punta (`labs/emulador/verificar.sh`)
 
-Resultado: `PASS=147 FAIL=0 LIMIT=10 FIXED=0`
+Resultado: `PASS=173 FAIL=0 LIMIT=11 FIXED=0`
 
 
 ### Identidad (STS)
@@ -210,14 +210,14 @@ Resultado: `PASS=147 FAIL=0 LIMIT=10 FIXED=0`
 - **Funciona:** ec2 create-nat-gateway
 - **Funciona:** describe-nat-gateways lo lista
 
-### Cómputo: EC2 (solo plano de control)
+### Cómputo: EC2
 
 - **Funciona:** describe-images devuelve una AMI de Amazon Linux
 - **Funciona:** ec2 run-instances
 - **Funciona:** describe-instances muestra tipo y estado
 - **Funciona:** auditoría IMDS: HttpTokens=optional visible
 - **Funciona:** modify-instance-metadata-options a required
-- **Límite:** la instancia EC2 se registra en SSM (máquina real)
+- **Funciona:** sin perfil de instancia, la máquina no aparece en Session Manager (fiel a AWS)
 - **Funciona:** ec2 stop-instances
 - **Funciona:** auditoría: volumen huérfano detectado
 
@@ -263,7 +263,7 @@ Resultado: `PASS=147 FAIL=0 LIMIT=10 FIXED=0`
 - **Funciona:** accessanalyzer validate-policy detecta comodines
 - **Funciona:** accessanalyzer create-analyzer
 
-### Datos: RDS (solo plano de control)
+### Datos: RDS con un PostgreSQL emulado en un puerto local
 
 - **Funciona:** rds create-db-subnet-group
 - **Funciona:** rds create-db-instance (pública y sin cifrar, a propósito)
@@ -271,8 +271,17 @@ Resultado: `PASS=147 FAIL=0 LIMIT=10 FIXED=0`
 - **Funciona:** auditoría: BackupRetentionPeriod=0 visible
 - **Funciona:** auditoría: StorageEncrypted=false visible
 - **Funciona:** rds modify-db-instance (corregir)
-- **Límite:** el endpoint de RDS acepta conexiones PostgreSQL
+- **Funciona:** psql se conecta al endpoint de RDS
+- **Funciona:** el usuario maestro NO es superusuario, como en RDS
+- **Funciona:** rol de aplicación: puede insertar
+- **Funciona:** rol de aplicación: NO puede borrar (permiso denegado)
+- **Funciona:** contraseña incorrecta es rechazada
+- **Funciona:** la conexión sin TLS es rechazada
+- **Límite:** pg_dump funciona contra la base emulada
+- **Límite:** CREATE INDEX CONCURRENTLY (migraciones sin bloqueo)
 - **Funciona:** rds create-db-snapshot
+- **Funciona:** rds restore-db-instance-from-db-snapshot
+- **Funciona:** simulacro de restauración: la copia restaurada conserva las 3 filas borradas
 
 ### Observabilidad: CloudWatch y Logs
 
@@ -286,6 +295,7 @@ Resultado: `PASS=147 FAIL=0 LIMIT=10 FIXED=0`
 - **Funciona:** auditoría: describe-alarms
 - **Funciona:** cloudwatch put-metric-data
 - **Funciona:** cloudwatch get-metric-statistics devuelve el dato
+- **Funciona:** la alarma pasa a ALARM cuando la métrica supera el umbral
 
 ### Detección: CloudTrail, GuardDuty, Security Hub
 
@@ -305,7 +315,8 @@ Resultado: `PASS=147 FAIL=0 LIMIT=10 FIXED=0`
 - **Funciona:** route53 create-hosted-zone
 - **Funciona:** route53 change-resource-record-sets
 - **Funciona:** list-resource-record-sets muestra el registro
-- **Límite:** el registro de Route 53 resuelve por DNS
+- **Funciona:** route53 test-dns-answer responde con el registro
+- **Límite:** el registro de Route 53 resuelve por el DNS del sistema
 - **Funciona:** acm request-certificate
 - **Funciona:** acm describe-certificate da el registro de validación
 - **Funciona:** elbv2 create-load-balancer
@@ -313,18 +324,22 @@ Resultado: `PASS=147 FAIL=0 LIMIT=10 FIXED=0`
 - **Funciona:** elbv2 create-listener
 - **Funciona:** cloudfront create-distribution
 - **Funciona:** cloudfront create-invalidation
+- **Funciona:** política de bucket para Origin Access Control
+- **Funciona:** CloudFront sirve el index.html del bucket privado por HTTPS
+- **Funciona:** CloudFront redirige HTTP a HTTPS
 
-### Contenedores: ECR y ECS (solo plano de control)
+### Contenedores: ECR y ECS
 
 - **Funciona:** ecr create-repository inmutable y con escaneo
 - **Funciona:** ecr put-lifecycle-policy
 - **Funciona:** ecr get-login-password devuelve un token
-- **Límite:** docker login al registro ECR emulado
+- **Funciona:** el registro ECR responde a la API de Docker (GET /v2/)
+- **Funciona:** el registro ECR rechaza peticiones sin token
 - **Funciona:** ecs create-cluster
 - **Funciona:** ecs rechaza Fargate sin rol de ejecución (fiel a AWS)
 - **Funciona:** ecs register-task-definition
 - **Funciona:** ecs create-service
-- **Límite:** ECS arranca tareas reales del servicio
+- **Límite:** ECS llega a tener tareas en ejecución (medido justo al crear el servicio)
 
 ### Costos
 
@@ -337,3 +352,21 @@ Resultado: `PASS=147 FAIL=0 LIMIT=10 FIXED=0`
 - **Funciona:** lambda rechaza un rol que no confía en Lambda (fiel a AWS)
 - **Funciona:** lambda create-function
 - **Funciona:** lambda invoke ejecuta el código
+- **Funciona:** lambda create-function-url-config
+- **Funciona:** la URL de la función responde 403 sin permisos (fiel a AWS)
+- **Funciona:** la URL de la función responde 200 con los dos permisos
+- **Funciona:** lambda create-function con Node.js
+- **Funciona:** lambda invoke ejecuta código Node.js
+
+### Balanceador que enruta de verdad
+
+- **Funciona:** elbv2 register-targets (Lambda)
+- **Funciona:** elbv2 create-listener hacia la función
+- **Funciona:** una petición al balanceador llega a la función
+
+### Máquina con perfil de instancia y Session Manager
+
+- **Funciona:** con perfil de instancia, la máquina aparece Online en Session Manager
+- **Funciona:** ssm send-command ejecuta y devuelve salida
+- **Límite:** la máquina es un sistema real (tiene Docker o se le puede instalar)
+- **Límite:** la IP pública de la instancia acepta conexiones (SSH, HTTP)

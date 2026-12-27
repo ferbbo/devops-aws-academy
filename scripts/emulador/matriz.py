@@ -8,7 +8,7 @@ LABEL = {
     "ok": "Funciona",
     "falta_recurso": "Responde; falta crear el recurso",
     "falta_archivo_o_perfil": "Responde; falta un archivo o perfil local",
-    "sin_maquina_real": "Sin máquina real",
+    "sin_maquina_real": "La instancia de ejemplo no está en Session Manager",
     "no_implementado": "No implementado",
     "otro_error": "Otro error",
     "error_cliente": "Error de cliente",

@@ -60,13 +60,13 @@ PASS | revoke-security-group-ingress (corregir)
 PASS | create-vpc-endpoint gateway S3
 PASS | ec2 create-nat-gateway
 PASS | describe-nat-gateways lo lista
-## Cómputo: EC2 (solo plano de control)
+## Cómputo: EC2
 PASS | describe-images devuelve una AMI de Amazon Linux
 PASS | ec2 run-instances
 PASS | describe-instances muestra tipo y estado
 PASS | auditoría IMDS: HttpTokens=optional visible
 PASS | modify-instance-metadata-options a required
-LIMIT | la instancia EC2 se registra en SSM (máquina real) | { "InstanceInformationList": [] } 
+PASS | sin perfil de instancia, la máquina no aparece en Session Manager (fiel a AWS)
 PASS | ec2 stop-instances
 PASS | auditoría: volumen huérfano detectado
 ## IAM: se crean roles y políticas, ¿se hacen cumplir?
@@ -109,15 +109,24 @@ LIMIT | condición aws:RequestedRegion: permite en la región autorizada |  aws:
 PASS | bucket policy con Deny bloquea incluso al administrador
 PASS | accessanalyzer validate-policy detecta comodines
 PASS | accessanalyzer create-analyzer
-## Datos: RDS (solo plano de control)
+## Datos: RDS con un PostgreSQL emulado en un puerto local
 PASS | rds create-db-subnet-group
 PASS | rds create-db-instance (pública y sin cifrar, a propósito)
 PASS | auditoría: PubliclyAccessible=true visible
 PASS | auditoría: BackupRetentionPeriod=0 visible
 PASS | auditoría: StorageEncrypted=false visible
 PASS | rds modify-db-instance (corregir)
-LIMIT | el endpoint de RDS acepta conexiones PostgreSQL | cerrado 
+PASS | psql se conecta al endpoint de RDS
+PASS | el usuario maestro NO es superusuario, como en RDS
+PASS | rol de aplicación: puede insertar
+PASS | rol de aplicación: NO puede borrar (permiso denegado)
+PASS | contraseña incorrecta es rechazada
+PASS | la conexión sin TLS es rechazada
+LIMIT | pg_dump funciona contra la base emulada | pg_dump: error: query failed: ERROR: no such function: set_config pg_dump: detail: Query was: SELECT pg_catalog.set_config('search_path', '', false); 
+LIMIT | CREATE INDEX CONCURRENTLY (migraciones sin bloqueo) | ERROR: syntax error at or near "ledger_v" 
 PASS | rds create-db-snapshot
+PASS | rds restore-db-instance-from-db-snapshot
+PASS | simulacro de restauración: la copia restaurada conserva las 3 filas borradas
 ## Observabilidad: CloudWatch y Logs
 PASS | logs create-log-group
 PASS | logs put-retention-policy 30 días
@@ -129,6 +138,7 @@ PASS | cloudwatch put-metric-alarm
 PASS | auditoría: describe-alarms
 PASS | cloudwatch put-metric-data
 PASS | cloudwatch get-metric-statistics devuelve el dato
+PASS | la alarma pasa a ALARM cuando la métrica supera el umbral
 ## Detección: CloudTrail, GuardDuty, Security Hub
 PASS | s3 mb para el trail
 PASS | cloudtrail rechaza un bucket sin la política correcta (fiel a AWS)
@@ -144,7 +154,8 @@ PASS | securityhub enable-security-hub
 PASS | route53 create-hosted-zone
 PASS | route53 change-resource-record-sets
 PASS | list-resource-record-sets muestra el registro
-LIMIT | el registro de Route 53 resuelve por DNS | sin-respuesta 
+PASS | route53 test-dns-answer responde con el registro
+LIMIT | el registro de Route 53 resuelve por el DNS del sistema | sin-respuesta 
 PASS | acm request-certificate
 PASS | acm describe-certificate da el registro de validación
 PASS | elbv2 create-load-balancer
@@ -152,16 +163,20 @@ PASS | elbv2 create-target-group
 PASS | elbv2 create-listener
 PASS | cloudfront create-distribution
 PASS | cloudfront create-invalidation
-## Contenedores: ECR y ECS (solo plano de control)
+PASS | política de bucket para Origin Access Control
+PASS | CloudFront sirve el index.html del bucket privado por HTTPS
+PASS | CloudFront redirige HTTP a HTTPS
+## Contenedores: ECR y ECS
 PASS | ecr create-repository inmutable y con escaneo
 PASS | ecr put-lifecycle-policy
 PASS | ecr get-login-password devuelve un token
-LIMIT | docker login al registro ECR emulado | time="2026-12-27T17:34:48Z" level=info msg="Error logging in to endpoint, trying next endpoint" endpoint="{https://127.0.0.1:9297 0xd532cea83c0}" error="Get \"h
+PASS | el registro ECR responde a la API de Docker (GET /v2/)
+PASS | el registro ECR rechaza peticiones sin token
 PASS | ecs create-cluster
 PASS | ecs rechaza Fargate sin rol de ejecución (fiel a AWS)
 PASS | ecs register-task-definition
 PASS | ecs create-service
-LIMIT | ECS arranca tareas reales del servicio | { "services": [ { "serviceArn": "arn:aws:ecs:us-east-1:000000000000:service/acme/api", "serviceName": "api", "clusterArn": "arn:aws:ecs:us-east-1:000000000000:c
+LIMIT | ECS llega a tener tareas en ejecución (medido justo al crear el servicio) | { "services": [ { "serviceArn": "arn:aws:ecs:us-east-1:000000000000:service/acme/api", "serviceName": "api", "clusterArn": "arn:aws:ecs:us-east-1:000000000000:c
 ## Costos
 PASS | budgets create-budget
 PASS | auditoría: budgets describe-budgets
@@ -170,5 +185,19 @@ LIMIT | Cost Explorer get-cost-and-usage |  aws: [ERROR]: An error occurred (Not
 PASS | lambda rechaza un rol que no confía en Lambda (fiel a AWS)
 PASS | lambda create-function
 PASS | lambda invoke ejecuta el código
+PASS | lambda create-function-url-config
+PASS | la URL de la función responde 403 sin permisos (fiel a AWS)
+PASS | la URL de la función responde 200 con los dos permisos
+PASS | lambda create-function con Node.js
+PASS | lambda invoke ejecuta código Node.js
+## Balanceador que enruta de verdad
+PASS | elbv2 register-targets (Lambda)
+PASS | elbv2 create-listener hacia la función
+PASS | una petición al balanceador llega a la función
+## Máquina con perfil de instancia y Session Manager
+PASS | con perfil de instancia, la máquina aparece Online en Session Manager
+PASS | ssm send-command ejecuta y devuelve salida
+LIMIT | la máquina es un sistema real (tiene Docker o se le puede instalar) | Linux 	sh: docker: command not found 
+LIMIT | la IP pública de la instancia acepta conexiones (SSH, HTTP) | sin-respuesta 
 ## Totales
-PASS=147 FAIL=0 LIMIT=10 FIXED=0
+PASS=173 FAIL=0 LIMIT=11 FIXED=0

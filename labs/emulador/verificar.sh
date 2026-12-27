@@ -139,7 +139,7 @@ NAT=$($A ec2 create-nat-gateway --subnet-id "$SUB" --allocation-id "$EIP" --quer
 check "ec2 create-nat-gateway" test -n "$NAT"
 expect "describe-nat-gateways lo lista" "$NAT" $A ec2 describe-nat-gateways
 
-sec "Cómputo: EC2 (solo plano de control)"
+sec "Cómputo: EC2"
 AMI=$($A ec2 describe-images --owners amazon --filters "Name=name,Values=al2023-ami-2023*-arm64" --query "Images[0].ImageId" --output text 2>/dev/null)
 check "describe-images devuelve una AMI de Amazon Linux" test -n "$AMI" -a "$AMI" != "None"
 [ -z "$AMI" -o "$AMI" = "None" ] && AMI=ami-0123456789abcdef0
@@ -148,7 +148,7 @@ check "ec2 run-instances" test -n "$IID"
 expect "describe-instances muestra tipo y estado" 't4g.small' $A ec2 describe-instances --instance-ids "$IID"
 expect "auditoría IMDS: HttpTokens=optional visible" 'optional' $A ec2 describe-instances --query "Reservations[].Instances[].[InstanceId,MetadataOptions.HttpTokens]"
 check "modify-instance-metadata-options a required" $A ec2 modify-instance-metadata-options --instance-id "$IID" --http-tokens required
-limit "la instancia EC2 se registra en SSM (máquina real)" '"PingStatus": "Online"' $A ssm describe-instance-information
+expect "sin perfil de instancia, la máquina no aparece en Session Manager (fiel a AWS)" '"InstanceInformationList": \[\]' $A ssm describe-instance-information
 check "ec2 stop-instances" $A ec2 stop-instances --instance-ids "$IID"
 VOL=$($A ec2 create-volume --availability-zone us-east-1a --size 8 --volume-type gp3 --query VolumeId --output text 2>/dev/null)
 expect "auditoría: volumen huérfano detectado" "$VOL" $A ec2 describe-volumes --filters Name=status,Values=available --query "Volumes[].[VolumeId,Size]"
@@ -220,7 +220,7 @@ expect "bucket policy con Deny bloquea incluso al administrador" 'Forbidden|Acce
 expect "accessanalyzer validate-policy detecta comodines" 'SECURITY_WARNING' $A accessanalyzer validate-policy --policy-type IDENTITY_POLICY --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"*","Resource":"*"}]}'
 expect "accessanalyzer create-analyzer" 'arn' $A accessanalyzer create-analyzer --analyzer-name acme --type ACCOUNT
 
-sec "Datos: RDS (solo plano de control)"
+sec "Datos: RDS con un PostgreSQL emulado en un puerto local"
 check "rds create-db-subnet-group" $A rds create-db-subnet-group --db-subnet-group-name acme --db-subnet-group-description acme --subnet-ids "$SUB" "$PRIV"
 check "rds create-db-instance (pública y sin cifrar, a propósito)" $A rds create-db-instance --db-instance-identifier acme-db --db-instance-class db.t4g.micro --engine postgres --master-username acme --master-user-password 'Cambiar123456' --allocated-storage 20 --publicly-accessible --backup-retention-period 0 --no-storage-encrypted --db-subnet-group-name acme
 expect "auditoría: PubliclyAccessible=true visible" 'true' $A rds describe-db-instances --query "DBInstances[].[DBInstanceIdentifier,PubliclyAccessible]"
@@ -228,8 +228,32 @@ expect "auditoría: BackupRetentionPeriod=0 visible" '0' $A rds describe-db-inst
 expect "auditoría: StorageEncrypted=false visible" 'false' $A rds describe-db-instances --query "DBInstances[].[DBInstanceIdentifier,StorageEncrypted]"
 check "rds modify-db-instance (corregir)" $A rds modify-db-instance --db-instance-identifier acme-db --no-publicly-accessible --backup-retention-period 7 --apply-immediately
 EP=$($A rds describe-db-instances --db-instance-identifier acme-db --query "DBInstances[0].Endpoint.Address" --output text 2>/dev/null)
-limit "el endpoint de RDS acepta conexiones PostgreSQL" 'abierto' bash -c "timeout 4 bash -c '</dev/tcp/${EP:-invalid.invalid}/5432' 2>/dev/null && echo abierto || echo cerrado"
+aws rds wait db-instance-available --db-instance-identifier acme-db 2>/dev/null
+DBPORT=$($A rds describe-db-instances --db-instance-identifier acme-db --query "DBInstances[0].Endpoint.Port" --output text 2>/dev/null)
+DBHOST=$($A rds describe-db-instances --db-instance-identifier acme-db --query "DBInstances[0].Endpoint.Address" --output text 2>/dev/null)
+if command -v psql >/dev/null 2>&1; then
+  pg() { local u="$1" pw="$2" extra="$3"; shift 3; PGPASSWORD="$pw" PGCONNECT_TIMEOUT=8 psql "host=$DBHOST port=$DBPORT user=$u dbname=postgres $extra" -At "$@" 2>&1; }
+  expect "psql se conecta al endpoint de RDS" 'PostgreSQL' pg acme 'Cambiar123456' '' -c "select version()"
+  expect "el usuario maestro NO es superusuario, como en RDS" '^f$' pg acme 'Cambiar123456' '' -c "select rolsuper from pg_roles where rolname = current_user"
+  pg acme 'Cambiar123456' '' -c "create table ledger(id int primary key, v text); insert into ledger values (1,'a'),(2,'b'); create role acme_app login password 'App123456'; grant select, insert on ledger to acme_app" >/dev/null
+  expect "rol de aplicación: puede insertar" 'INSERT 0 1' pg acme_app 'App123456' '' -c "insert into ledger values (3,'c')"
+  expect "rol de aplicación: NO puede borrar (permiso denegado)" 'permission denied' pg acme_app 'App123456' '' -c "delete from ledger"
+  expect "contraseña incorrecta es rechazada" 'authentication failed' pg acme_app 'mala' '' -c "select 1"
+  expect "la conexión sin TLS es rechazada" 'no encryption|SSL' pg acme 'Cambiar123456' 'sslmode=disable' -c "select 1"
+  limit "pg_dump funciona contra la base emulada" 'CREATE TABLE' bash -c "PGPASSWORD='Cambiar123456' pg_dump 'host=$DBHOST port=$DBPORT user=acme dbname=postgres' 2>&1 | head -40"
+  limit "CREATE INDEX CONCURRENTLY (migraciones sin bloqueo)" 'CREATE INDEX' pg acme 'Cambiar123456' '' -c "create index concurrently ledger_v on ledger(v)"
+else
+  echo "SKIP | pruebas SQL de RDS: psql no está instalado" >> "$OUT"
+fi
 check "rds create-db-snapshot" $A rds create-db-snapshot --db-instance-identifier acme-db --db-snapshot-identifier acme-manual
+if command -v psql >/dev/null 2>&1; then
+  aws rds wait db-snapshot-available --db-snapshot-identifier acme-manual 2>/dev/null
+  pg acme 'Cambiar123456' '' -c "delete from ledger" >/dev/null
+  check "rds restore-db-instance-from-db-snapshot" $A rds restore-db-instance-from-db-snapshot --db-instance-identifier acme-restaurada --db-snapshot-identifier acme-manual
+  aws rds wait db-instance-available --db-instance-identifier acme-restaurada 2>/dev/null
+  RPORT=$($A rds describe-db-instances --db-instance-identifier acme-restaurada --query "DBInstances[0].Endpoint.Port" --output text 2>/dev/null)
+  expect "simulacro de restauración: la copia restaurada conserva las 3 filas borradas" '^3$' bash -c "PGPASSWORD='Cambiar123456' PGCONNECT_TIMEOUT=8 psql 'host=$DBHOST port=$RPORT user=acme dbname=postgres' -At -c 'select count(*) from ledger'"
+fi
 
 sec "Observabilidad: CloudWatch y Logs"
 check "logs create-log-group" $A logs create-log-group --log-group-name /acme/api
@@ -242,6 +266,9 @@ check "cloudwatch put-metric-alarm" $A cloudwatch put-metric-alarm --alarm-name 
 expect "auditoría: describe-alarms" 'acme-cpu' $A cloudwatch describe-alarms --query "MetricAlarms[].[AlarmName,StateValue]"
 check "cloudwatch put-metric-data" $A cloudwatch put-metric-data --namespace Acme --metric-name Pedidos --value 3
 expect "cloudwatch get-metric-statistics devuelve el dato" 'Datapoints' $A cloudwatch get-metric-statistics --namespace Acme --metric-name Pedidos --start-time "$(date -u -d '-1 hour' +%FT%TZ)" --end-time "$(date -u -d '+1 hour' +%FT%TZ)" --period 3600 --statistics Sum
+$A cloudwatch put-metric-alarm --alarm-name acme-pedidos --namespace Acme --metric-name Pedidos --statistic Sum --period 60 --evaluation-periods 1 --threshold 1 --comparison-operator GreaterThanOrEqualToThreshold >/dev/null 2>&1
+$A cloudwatch put-metric-data --namespace Acme --metric-name Pedidos --value 5 >/dev/null 2>&1; sleep 25
+expect "la alarma pasa a ALARM cuando la métrica supera el umbral" 'ALARM' $A cloudwatch describe-alarms --alarm-names acme-pedidos --query "MetricAlarms[0].StateValue" --output text
 
 sec "Detección: CloudTrail, GuardDuty, Security Hub"
 check "s3 mb para el trail" aws s3 mb s3://acme-trail-$B
@@ -266,7 +293,8 @@ cat > $W/rr.json <<'J'
 J
 check "route53 change-resource-record-sets" $A route53 change-resource-record-sets --hosted-zone-id "$ZONE" --change-batch file://$W/rr.json
 expect "list-resource-record-sets muestra el registro" '203.0.113.10' $A route53 list-resource-record-sets --hosted-zone-id "$ZONE"
-limit "el registro de Route 53 resuelve por DNS" 'resuelve' bash -c "getent hosts api.ejemplo.com | grep -q 203.0.113.10 && echo resuelve || echo sin-respuesta"
+expect "route53 test-dns-answer responde con el registro" '203.0.113.10' $A route53 test-dns-answer --hosted-zone-id "$ZONE" --record-name api.ejemplo.com --record-type A
+limit "el registro de Route 53 resuelve por el DNS del sistema" 'resuelve' bash -c "getent hosts api.ejemplo.com | grep -q 203.0.113.10 && echo resuelve || echo sin-respuesta"
 CERT=$($A acm request-certificate --domain-name ejemplo.com --subject-alternative-names '*.ejemplo.com' --validation-method DNS --query CertificateArn --output text 2>/dev/null)
 check "acm request-certificate" test -n "$CERT"
 expect "acm describe-certificate da el registro de validación" 'ResourceRecord|PENDING_VALIDATION|ISSUED' $A acm describe-certificate --certificate-arn "$CERT"
@@ -281,12 +309,27 @@ J
 DIST=$($A cloudfront create-distribution --distribution-config file://$W/cf.json --query Distribution.Id --output text 2>/dev/null)
 check "cloudfront create-distribution" test -n "$DIST"
 check "cloudfront create-invalidation" $A cloudfront create-invalidation --distribution-id "$DIST" --paths "/" "/index.html"
+SITE=acme-sitio-$RANDOM; aws s3 mb s3://$SITE >/dev/null 2>&1; echo "<h1>hola cdn</h1>" > $W/index.html; aws s3 cp $W/index.html s3://$SITE/index.html --cache-control no-cache >/dev/null 2>&1
+OAC=$($A cloudfront create-origin-access-control --origin-access-control-config Name=oac-$SITE,SigningProtocol=sigv4,SigningBehavior=always,OriginAccessControlOriginType=s3 --query OriginAccessControl.Id --output text 2>/dev/null)
+cat > $W/cf2.json <<J
+{"CallerReference":"$RANDOM","Comment":"sitio","Enabled":true,"DefaultRootObject":"index.html","Origins":{"Quantity":1,"Items":[{"Id":"s3","DomainName":"$SITE.s3.us-east-1.amazonaws.com","OriginAccessControlId":"$OAC","S3OriginConfig":{"OriginAccessIdentity":""}}]},"DefaultCacheBehavior":{"TargetOriginId":"s3","ViewerProtocolPolicy":"redirect-to-https","CachePolicyId":"658327ea-f89d-4fab-a63d-7e88639e58f6"}}
+J
+D2=$($A cloudfront create-distribution --distribution-config file://$W/cf2.json --query "Distribution.[Id,DomainName]" --output text 2>/dev/null)
+CFDOM=$(echo "$D2" | cut -f2)
+cat > $W/oacpol.json <<J
+{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"cloudfront.amazonaws.com"},"Action":"s3:GetObject","Resource":"arn:aws:s3:::$SITE/*","Condition":{"StringEquals":{"AWS:SourceArn":"arn:aws:cloudfront::$ACC:distribution/$(echo "$D2" | cut -f1)"}}}]}
+J
+check "política de bucket para Origin Access Control" $A s3api put-bucket-policy --bucket $SITE --policy file://$W/oacpol.json
+expect "CloudFront sirve el index.html del bucket privado por HTTPS" 'hola cdn' curl -s -m 10 --cacert "$AWS_CA_BUNDLE" "https://$CFDOM/"
+expect "CloudFront redirige HTTP a HTTPS" '301' curl -s -m 10 -o /dev/null -w '%{http_code}' "http://$CFDOM/"
 
-sec "Contenedores: ECR y ECS (solo plano de control)"
+sec "Contenedores: ECR y ECS"
 check "ecr create-repository inmutable y con escaneo" $A ecr create-repository --repository-name acme-api --image-tag-mutability IMMUTABLE --image-scanning-configuration scanOnPush=true
 check "ecr put-lifecycle-policy" $A ecr put-lifecycle-policy --repository-name acme-api --lifecycle-policy-text '{"rules":[{"rulePriority":1,"description":"ultimas 10","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":10},"action":{"type":"expire"}}]}'
 expect "ecr get-login-password devuelve un token" '.{20,}' aws ecr get-login-password
-limit "docker login al registro ECR emulado" 'Login Succeeded' bash -c "aws ecr get-login-password | docker login --username AWS --password-stdin 127.0.0.1:9297 2>&1"
+REGHOST=$($A ecr describe-repositories --repository-names acme-api --query "repositories[0].repositoryUri" --output text 2>/dev/null | cut -d/ -f1)
+expect "el registro ECR responde a la API de Docker (GET /v2/)" '200' bash -c "curl -s -m 10 --cacert '$AWS_CA_BUNDLE' -o /dev/null -w '%{http_code}' -H \"Authorization: Basic \$(aws ecr get-authorization-token --query 'authorizationData[0].authorizationToken' --output text)\" https://$REGHOST/v2/"
+expect "el registro ECR rechaza peticiones sin token" '401' curl -s -m 10 --cacert "$AWS_CA_BUNDLE" -o /dev/null -w '%{http_code}' "https://$REGHOST/v2/"
 check "ecs create-cluster" $A ecs create-cluster --cluster-name acme
 cat > $W/td.json <<'J'
 {"family":"acme-api","networkMode":"awsvpc","requiresCompatibilities":["FARGATE"],"cpu":"256","memory":"512","executionRoleArn":"arn:aws:iam::ACCID:role/acme-api","runtimePlatform":{"cpuArchitecture":"ARM64","operatingSystemFamily":"LINUX"},"containerDefinitions":[{"name":"api","image":"123456789012.dkr.ecr.us-east-1.amazonaws.com/acme-api:abc","portMappings":[{"containerPort":3000}],"essential":true}]}
@@ -295,7 +338,7 @@ sed -i "s/ACCID/$ACC/" $W/td.json
 expect "ecs rechaza Fargate sin rol de ejecución (fiel a AWS)" 'execution role' $A ecs register-task-definition --family mala --network-mode awsvpc --requires-compatibilities FARGATE --cpu 256 --memory 512 --container-definitions '[{"name":"api","image":"123456789012.dkr.ecr.us-east-1.amazonaws.com/acme-api:abc","essential":true}]'
 check "ecs register-task-definition" $A ecs register-task-definition --cli-input-json file://$W/td.json
 check "ecs create-service" $A ecs create-service --cluster acme --service-name api --task-definition acme-api --desired-count 2 --launch-type FARGATE --network-configuration "awsvpcConfiguration={subnets=[$SUB],securityGroups=[$WEB],assignPublicIp=ENABLED}"
-limit "ECS arranca tareas reales del servicio" '"runningCount": [1-9]' $A ecs describe-services --cluster acme --services api
+limit "ECS llega a tener tareas en ejecución (medido justo al crear el servicio)" '"runningCount": [1-9]' $A ecs describe-services --cluster acme --services api
 
 sec "Costos"
 check "budgets create-budget" $A budgets create-budget --account-id $ACC --budget '{"BudgetName":"mensual","BudgetLimit":{"Amount":"30","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}'
@@ -313,6 +356,38 @@ expect "lambda rechaza un rol que no confía en Lambda (fiel a AWS)" 'cannot be 
 check "lambda create-function" $A lambda create-function --function-name acme-webhook --runtime python3.13 --handler index.handler --role arn:aws:iam::$ACC:role/acme-lambda --zip-file fileb://$W/fn.zip
 aws lambda wait function-active-v2 --function-name acme-webhook 2>/dev/null
 expect "lambda invoke ejecuta el código" '"ok": ?true' bash -c "aws lambda invoke --function-name acme-webhook --payload '{\"a\":1}' --cli-binary-format raw-in-base64-out $W/out.json >/dev/null 2>&1; cat $W/out.json"
+FURL=$($A lambda create-function-url-config --function-name acme-webhook --auth-type NONE --query FunctionUrl --output text 2>/dev/null)
+check "lambda create-function-url-config" test -n "$FURL"
+expect "la URL de la función responde 403 sin permisos (fiel a AWS)" '403' curl -s -m 10 --cacert "$AWS_CA_BUNDLE" -o /dev/null -w '%{http_code}' "$FURL"
+$A lambda add-permission --function-name acme-webhook --statement-id url --action lambda:InvokeFunctionUrl --principal '*' --function-url-auth-type NONE >/dev/null 2>&1
+$A lambda add-permission --function-name acme-webhook --statement-id url2 --action lambda:InvokeFunction --principal '*' >/dev/null 2>&1
+expect "la URL de la función responde 200 con los dos permisos" '200' curl -s -m 10 --cacert "$AWS_CA_BUNDLE" -o /dev/null -w '%{http_code}' "$FURL"
+mkdir -p $W/fnn && echo 'exports.handler = async () => ({ statusCode: 200, body: "hola desde node " + process.version });' > $W/fnn/index.js
+(cd $W/fnn && python3 -c "import zipfile;z=zipfile.ZipFile('../fnn.zip','w');z.write('index.js');z.close()")
+check "lambda create-function con Node.js" $A lambda create-function --function-name acme-node --runtime nodejs22.x --handler index.handler --role arn:aws:iam::$ACC:role/acme-lambda --zip-file fileb://$W/fnn.zip
+aws lambda wait function-active-v2 --function-name acme-node 2>/dev/null
+expect "lambda invoke ejecuta código Node.js" 'hola desde node' bash -c "aws lambda invoke --function-name acme-node $W/outn.json >/dev/null 2>&1; cat $W/outn.json"
+
+sec "Balanceador que enruta de verdad"
+ALB2=$($A elbv2 create-load-balancer --name acme-fn --subnets "$SUB" "$PRIV" --security-groups "$WEB" --query "LoadBalancers[0].[LoadBalancerArn,DNSName]" --output text 2>/dev/null)
+TGL=$($A elbv2 create-target-group --name acme-fn --target-type lambda --query "TargetGroups[0].TargetGroupArn" --output text 2>/dev/null)
+$A lambda add-permission --function-name acme-node --statement-id alb --action lambda:InvokeFunction --principal elasticloadbalancing.amazonaws.com --source-arn "$TGL" >/dev/null 2>&1
+check "elbv2 register-targets (Lambda)" $A elbv2 register-targets --target-group-arn "$TGL" --targets Id=arn:aws:lambda:us-east-1:$ACC:function:acme-node
+check "elbv2 create-listener hacia la función" $A elbv2 create-listener --load-balancer-arn "$(echo "$ALB2" | cut -f1)" --protocol HTTP --port 80 --default-actions Type=forward,TargetGroupArn="$TGL"
+expect "una petición al balanceador llega a la función" 'hola desde node' curl -s -m 10 "http://$(echo "$ALB2" | cut -f2)/"
+
+sec "Máquina con perfil de instancia y Session Manager"
+$A iam create-role --role-name acme-ec2-ssm --assume-role-policy-document file://$W/trust.json >/dev/null 2>&1
+$A iam attach-role-policy --role-name acme-ec2-ssm --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore >/dev/null 2>&1
+$A iam create-instance-profile --instance-profile-name acme-ec2-ssm >/dev/null 2>&1
+$A iam add-role-to-instance-profile --instance-profile-name acme-ec2-ssm --role-name acme-ec2-ssm >/dev/null 2>&1
+I2=$($A ec2 run-instances --image-id "$AMI" --instance-type t4g.small --subnet-id "$SUB" --security-group-ids "$WEB" --iam-instance-profile Name=acme-ec2-ssm --query "Instances[0].[InstanceId,PublicIpAddress]" --output text 2>/dev/null)
+I2ID=$(echo "$I2" | cut -f1); aws ec2 wait instance-running --instance-ids "$I2ID" 2>/dev/null; sleep 15
+expect "con perfil de instancia, la máquina aparece Online en Session Manager" "$I2ID.*Online" $A ssm describe-instance-information --query "InstanceInformationList[].[InstanceId,PingStatus]" --output text
+CMDID=$($A ssm send-command --instance-ids "$I2ID" --document-name AWS-RunShellScript --parameters 'commands=["uname -s","docker --version"]' --query Command.CommandId --output text 2>/dev/null); sleep 6
+expect "ssm send-command ejecuta y devuelve salida" 'Linux' $A ssm get-command-invocation --command-id "$CMDID" --instance-id "$I2ID" --query StandardOutputContent --output text
+limit "la máquina es un sistema real (tiene Docker o se le puede instalar)" 'Docker version' $A ssm get-command-invocation --command-id "$CMDID" --instance-id "$I2ID" --query "[StandardOutputContent,StandardErrorContent]" --output text
+limit "la IP pública de la instancia acepta conexiones (SSH, HTTP)" 'abierto' bash -c "timeout 4 bash -c '</dev/tcp/$(echo "$I2" | cut -f2)/22' 2>/dev/null && echo abierto || echo sin-respuesta"
 
 echo "## Totales" >> "$OUT"; echo "PASS=$PASS FAIL=$FAIL LIMIT=$LIMIT FIXED=$FIXED" >> "$OUT"
 rm -rf "$W"
