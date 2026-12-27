@@ -1,0 +1,174 @@
+## Identidad (STS)
+PASS | sts get-caller-identity devuelve una cuenta
+## S3: bucket privado, objetos, versiones, ciclo de vida y URL prefirmada
+PASS | s3 mb
+PASS | s3 cp (subida)
+PASS | s3 ls lista el objeto
+PASS | put-public-access-block
+PASS | get-public-access-block lo refleja
+PASS | put-bucket-versioning
+PASS | get-bucket-versioning = Enabled
+PASS | segunda versión del objeto
+PASS | list-object-versions muestra 2 versiones
+PASS | put-bucket-lifecycle-configuration
+PASS | put-bucket-policy (forzar TLS)
+PASS | get-bucket-policy la devuelve
+PASS | put-bucket-encryption
+PASS | descarga por URL prefirmada con curl
+PASS | objeto sin firma es rechazado
+PASS | s3 sync con --delete
+LIMIT | s3control (Block Public Access de la cuenta) con endpoint por IP |  aws: [ERROR]: Could not connect to the endpoint URL: "https://000000000000.127.0.0.1:9297/v20180820/configuration/publicAccessBlock" 
+## SSM Parameter Store y Secrets Manager
+PASS | ssm put-parameter SecureString
+PASS | ssm get-parameter --with-decryption
+PASS | ssm get-parameter sin descifrar no muestra el valor
+PASS | ssm put-parameter String
+PASS | ssm get-parameters-by-path
+PASS | ssm describe-parameters
+PASS | secretsmanager create-secret
+PASS | secretsmanager get-secret-value
+PASS | secretsmanager put-secret-value (rotación manual)
+PASS | la versión actual cambió
+## KMS
+PASS | kms create-key
+PASS | kms create-alias
+PASS | kms encrypt
+PASS | kms decrypt devuelve el texto
+PASS | kms enable-key-rotation
+## SQS y SNS
+PASS | sqs create-queue con DLQ
+PASS | sqs send-message
+PASS | sqs receive-message entrega el mensaje
+PASS | tras 3 recepciones el mensaje pasa a la DLQ
+PASS | sns create-topic
+PASS | sns subscribe (correo)
+## Red: VPC, subnets, rutas y security groups
+PASS | ec2 create-vpc
+PASS | ec2 create-subnet
+PASS | ec2 create-internet-gateway
+PASS | ec2 attach-internet-gateway
+PASS | ec2 create-route 0.0.0.0/0 al igw
+PASS | ec2 associate-route-table
+PASS | describe-route-tables muestra la ruta
+PASS | ec2 create-security-group x2
+PASS | sg web: 443 desde internet
+PASS | sg web: 22 desde internet (mala práctica a propósito)
+PASS | sg db: 5432 solo desde sg web
+PASS | auditoría: el filtro encuentra el SG con 22 abierto
+PASS | auditoría: el filtro NO devuelve el SG de la base
+PASS | revoke-security-group-ingress (corregir)
+PASS | create-vpc-endpoint gateway S3
+PASS | ec2 create-nat-gateway
+PASS | describe-nat-gateways lo lista
+## Cómputo: EC2 (solo plano de control)
+PASS | describe-images devuelve una AMI de Amazon Linux
+PASS | ec2 run-instances
+PASS | describe-instances muestra tipo y estado
+PASS | auditoría IMDS: HttpTokens=optional visible
+PASS | modify-instance-metadata-options a required
+LIMIT | la instancia EC2 se registra en SSM (máquina real) | { "InstanceInformationList": [] } 
+PASS | ec2 stop-instances
+PASS | auditoría: volumen huérfano detectado
+## IAM: se crean roles y políticas, ¿se hacen cumplir?
+PASS | iam create-role
+PASS | iam create-policy
+PASS | iam attach-role-policy
+PASS | list-attached-role-policies
+PASS | iam create-instance-profile
+PASS | iam create-user
+PASS | iam attach-user-policy AdministratorAccess
+PASS | auditoría: quién tiene AdministratorAccess
+PASS | iam create-access-key
+PASS | auditoría: list-access-keys
+PASS | iam generate-credential-report
+LIMIT | el credential report incluye a los usuarios creados |  aws: [ERROR]: An error occurred (ReportInProgress) when calling the GetCredentialReport operation: Unknown 
+PASS | iam get-account-summary
+PASS | ENFORCEMENT: usuario sin políticas recibe AccessDenied
+PASS | simulate-principal-policy devuelve explicitDeny
+PASS | iam put-user-policy (mínimo privilegio)
+PASS | mínimo privilegio: lee docs/a.txt
+PASS | mínimo privilegio: NO lee privado/b.txt
+PASS | mínimo privilegio: NO lista el bucket
+PASS | mínimo privilegio: NO escribe
+PASS | mínimo privilegio: lee /acme/prod/*
+PASS | mínimo privilegio: NO lee /acme/staging/*
+PASS | rol de auditoría con ExternalId
+PASS | adjuntar ViewOnlyAccess al rol
+LIMIT | la política administrada SecurityAudit existe |  aws: [ERROR]: An error occurred (NoSuchEntity) when calling the GetPolicy operation: Policy arn:aws:iam::aws:policy/SecurityAudit was not found. 
+PASS | assume-role SIN ExternalId es rechazado
+PASS | assume-role de un usuario fuera del trust es rechazado
+PASS | assume-role CON ExternalId entrega credenciales temporales
+PASS | rol de solo lectura: describe security groups
+PASS | rol de solo lectura: NO lee objetos de S3
+PASS | rol de solo lectura: NO lee SecureString
+PASS | rol de solo lectura: NO borra
+PASS | put-user-permissions-boundary
+PASS | permission boundary: admin limitado NO lista usuarios
+PASS | permission boundary: sí usa S3
+LIMIT | condición aws:RequestedRegion: permite en la región autorizada |  aws: [ERROR]: An error occurred (UnauthorizedOperation) when calling the DescribeVpcs operation: You are not authorized to perform this operation. User: arn:aw
+PASS | bucket policy con Deny bloquea incluso al administrador
+PASS | accessanalyzer validate-policy detecta comodines
+PASS | accessanalyzer create-analyzer
+## Datos: RDS (solo plano de control)
+PASS | rds create-db-subnet-group
+PASS | rds create-db-instance (pública y sin cifrar, a propósito)
+PASS | auditoría: PubliclyAccessible=true visible
+PASS | auditoría: BackupRetentionPeriod=0 visible
+PASS | auditoría: StorageEncrypted=false visible
+PASS | rds modify-db-instance (corregir)
+LIMIT | el endpoint de RDS acepta conexiones PostgreSQL | cerrado 
+PASS | rds create-db-snapshot
+## Observabilidad: CloudWatch y Logs
+PASS | logs create-log-group
+PASS | logs put-retention-policy 30 días
+PASS | auditoría: retención visible
+PASS | logs create-log-stream
+PASS | logs put-log-events
+PASS | logs filter-log-events encuentra el evento
+PASS | cloudwatch put-metric-alarm
+PASS | auditoría: describe-alarms
+PASS | cloudwatch put-metric-data
+PASS | cloudwatch get-metric-statistics devuelve el dato
+## Detección: CloudTrail, GuardDuty, Security Hub
+PASS | s3 mb para el trail
+PASS | cloudtrail rechaza un bucket sin la política correcta (fiel a AWS)
+PASS | política de bucket para CloudTrail
+PASS | cloudtrail create-trail multi-región
+PASS | cloudtrail start-logging
+PASS | auditoría: describe-trails
+PASS | cloudtrail lookup-events registra lo que hicimos
+PASS | guardduty create-detector
+PASS | auditoría: guardduty list-detectors
+PASS | securityhub enable-security-hub
+## Entrega: Route 53, ACM, CloudFront, ALB
+PASS | route53 create-hosted-zone
+PASS | route53 change-resource-record-sets
+PASS | list-resource-record-sets muestra el registro
+LIMIT | el registro de Route 53 resuelve por DNS | sin-respuesta 
+PASS | acm request-certificate
+PASS | acm describe-certificate da el registro de validación
+PASS | elbv2 create-load-balancer
+PASS | elbv2 create-target-group
+PASS | elbv2 create-listener
+PASS | cloudfront create-distribution
+PASS | cloudfront create-invalidation
+## Contenedores: ECR y ECS (solo plano de control)
+PASS | ecr create-repository inmutable y con escaneo
+PASS | ecr put-lifecycle-policy
+PASS | ecr get-login-password devuelve un token
+LIMIT | docker login al registro ECR emulado | time="2026-12-27T17:34:48Z" level=info msg="Error logging in to endpoint, trying next endpoint" endpoint="{https://127.0.0.1:9297 0xd532cea83c0}" error="Get \"h
+PASS | ecs create-cluster
+PASS | ecs rechaza Fargate sin rol de ejecución (fiel a AWS)
+PASS | ecs register-task-definition
+PASS | ecs create-service
+LIMIT | ECS arranca tareas reales del servicio | { "services": [ { "serviceArn": "arn:aws:ecs:us-east-1:000000000000:service/acme/api", "serviceName": "api", "clusterArn": "arn:aws:ecs:us-east-1:000000000000:c
+## Costos
+PASS | budgets create-budget
+PASS | auditoría: budgets describe-budgets
+LIMIT | Cost Explorer get-cost-and-usage |  aws: [ERROR]: An error occurred (NotImplemented) when calling the GetCostAndUsage operation: operation GetCostAndUsage is scaffolded but not implemented in thi
+## Lambda
+PASS | lambda rechaza un rol que no confía en Lambda (fiel a AWS)
+PASS | lambda create-function
+PASS | lambda invoke ejecuta el código
+## Totales
+PASS=147 FAIL=0 LIMIT=10 FIXED=0
