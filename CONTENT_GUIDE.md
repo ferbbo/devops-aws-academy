@@ -175,3 +175,41 @@ Párrafo que abre con el problema.
   dashboard Next.js. Autenticación con JWT y API keys por comercio. Hoy no tiene CI ni Dockerfile.
 - **Caso C (librería de componentes):** monorepo de librería React publicada en npm con Storybook.
   Ya tiene CI y release automatizado; necesita hosting estático para la documentación.
+
+## Labs locales con AWS Emulator
+
+Las lecciones que tocan AWS declaran en `content/emulador.yml` qué se puede practicar con el
+emulador local. No va en el front matter de la lección: está en un solo archivo porque el emulador
+cambia a menudo y así se actualiza de una vez.
+
+```yaml
+m05-l03:
+  nivel: "completo"            # completo | parcial | no
+  nota: "Qué hace y qué no hace el emulador en este tema."
+  lab:                         # obligatorio salvo con nivel "no"
+    title: "Bucket privado con URL prefirmada"
+    time: "20 min"
+    intro: "Opcional."
+    steps:
+      - >-
+        Texto del paso con su comando: `aws s3 mb s3://lab-marca`.
+```
+
+Reglas:
+
+- Los pasos se ejecutan en orden en la misma terminal. Guarda los ids en variables de shell
+  (`VPC=$(aws ec2 create-vpc ...)`) y úsalas después: así el lab se puede copiar y pegar.
+- Cada comando va entre comillas invertidas y debe poder ejecutarse tal cual. Sin marcadores del
+  tipo `TU_BUCKET`.
+- Un paso cuyo texto dice "debe fallar" contiene solo comandos que tienen que terminar en error.
+- Usa nombres con prefijo `lab-` y distintos de los de otros labs: todos se prueban sobre el mismo
+  emulador.
+- La cuenta del emulador es `000000000000`.
+- La `nota` dice con franqueza qué no cubre el emulador. La interfaz la muestra junto al lab.
+
+`scripts/emulador/probar-labs.py` ejecuta contra el emulador todos los comandos de estos labs y
+falla si alguno no se comporta como dice el paso. El workflow `emulador` lo corre cada semana y en
+cada pull request que toque estos archivos.
+
+Los pasos de `terminal` que funcionan tal cual en el emulador se marcan solos: el build cruza cada
+`solution` con `docs/emulador/resultados-comandos.json`.

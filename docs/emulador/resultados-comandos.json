@@ -49,6 +49,22 @@
  },
  {
   "src": "terminal",
+  "lesson": "m00-l04",
+  "step": 4,
+  "cmd": "aws sts get-caller-identity",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m00-l04",
+  "step": 5,
+  "cmd": "aws s3 mb s3://mi-primer-bucket && aws s3 ls",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
   "lesson": "m02-l01",
   "step": 1,
   "cmd": "aws ec2 describe-regions --query \"Regions[].RegionName\" --output text",
@@ -821,7 +837,7 @@
   "step": 2,
   "cmd": "aws s3 sync dist/ s3://acme-app-prod/ --exclude \"assets/*\" --cache-control \"no-cache\" --delete",
   "result": "falta_recurso",
-  "detail": "aws: [ERROR]: The user-provided path dist/ does not exist."
+  "detail": "fatal error: An error occurred (NoSuchBucket) when calling the ListObjectsV2 operation: The specified bucket does not exist"
  },
  {
   "src": "terminal",

@@ -7,22 +7,34 @@ Antes de usarlo, lee qué cubre y qué no: [`docs/emulador/COMPATIBILIDAD.md`](.
 
 ## Instalar y arrancar
 
-Sigue la [guía oficial](https://docs.aws.amazon.com/emulator/latest/userguide/getting-started.html).
-En resumen:
-
-- **Linux:** paquete RPM o Debian, para x86_64 y aarch64.
-- **macOS y Windows:** una imagen de Docker que construyes tú con el Dockerfile de la guía. AWS no
-  publica imagen. Publica los puertos solo en `127.0.0.1`.
-- Compilarlo desde el código pide unos 100 GB de disco; no es el camino para un alumno.
-
-Arráncalo siempre sin telemetría:
+Necesitas Docker y AWS CLI v2.
 
 ```bash
-aws-emulator --telemetry off
+bash labs/emulador/arrancar.sh
 ```
 
-Necesitas AWS CLI v2. Con la v1, RDS, SQS y `aws logs tail` no funcionan contra el emulador.
-Los scripts del curso para arrancarlo con una versión fijada están pendientes (fase 1 del plan).
+El script construye la imagen con el Dockerfile de la
+[guía oficial](https://docs.aws.amazon.com/emulator/latest/userguide/getting-started-docker.html)
+(AWS no publica una lista para descargar) y arranca el contenedor:
+
+- sin telemetría;
+- con todos los puertos publicados solo en `127.0.0.1`;
+- con el rango 9298-9397 para los recursos que tienen endpoint propio.
+
+Para detenerlo o dejarlo vacío:
+
+```bash
+bash labs/emulador/parar.sh
+```
+
+```bash
+bash labs/emulador/reiniciar.sh
+```
+
+**Windows:** usa los scripts desde WSL, o el comando de PowerShell de la guía oficial.
+**Linux sin Docker:** instala el paquete RPM o Debian y ejecuta `aws-emulator --telemetry off`.
+
+Con AWS CLI v1, RDS, SQS y `aws logs tail` no funcionan contra el emulador.
 
 ## Apuntar la CLI al emulador
 
@@ -41,6 +53,34 @@ bash labs/emulador/verificar.sh
 
 Arranca antes un emulador limpio. Cada línea es `PASS`, `FAIL`, `LIMIT` (límite conocido) o `FIXED`
 (un límite que el emulador ya corrigió).
+
+## Practicar una auditoría
+
+```bash
+bash labs/emulador/sembrar-cuenta-vulnerable.sh
+```
+
+Crea una cuenta con 17 fallos: SSH abierto, base pública y sin cifrar, llaves con permiso de
+administrador, secretos en texto plano, sin registro de actividad. Audítala con el kit del curso,
+corrígela y mide tu avance:
+
+```bash
+bash labs/emulador/comprobar-cuenta.sh
+```
+
+La solución de referencia está en `corregir-cuenta.sh`. El script de siembra se niega a ejecutarse
+si la CLI no apunta al emulador.
+
+## Archivos
+
+| Archivo | Para qué |
+|---|---|
+| `arrancar.sh`, `parar.sh`, `reiniciar.sh` | Ciclo de vida del emulador en Docker |
+| `emu-env.sh` | Variables que apuntan la CLI y los SDK al emulador |
+| `verificar.sh` | 184 comprobaciones del curso contra el emulador |
+| `sembrar-cuenta-vulnerable.sh`, `comprobar-cuenta.sh`, `corregir-cuenta.sh` | Campo de práctica de auditoría |
+| `ejemplos/terraform/` | Infraestructura del módulo 9, aplicable al emulador o a AWS |
+| `ejemplos/ci-integracion.yml` | Pruebas de integración con el emulador en GitHub Actions |
 
 ## Recursos con puerto propio
 

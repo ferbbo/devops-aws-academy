@@ -2,6 +2,8 @@
 const Views = (() => {
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const bar = (a, b, label) => `<div class="progress bar" role="progressbar" aria-valuemin="0" aria-valuemax="${b}" aria-valuenow="${a}" aria-label="${esc(label)}"><span style="width:${pct(a, b)}%"></span></div>`;
+  const EMU_LABEL = { completo: 'Emulador: completo', parcial: 'Emulador: parcial', no: 'Requiere cuenta real' };
+  const emuTag = (l) => (l.emu ? `<span class="tag tag-emu-${l.emu.nivel}">${l.emu.nivel === 'no' ? 'cuenta real' : l.emu.nivel === 'completo' ? 'local' : 'local parcial'}</span>` : '');
   const hours = (min) => (min >= 60 ? `${String(Math.round(min / 6) / 10).replace('.', ',')} h` : `${min} min`);
 
   function sidebar(currentId) {
@@ -44,6 +46,7 @@ const Views = (() => {
     const next = Course.nextLesson();
     const labs = all.filter((l) => l.lab).length;
     const terms = all.filter((l) => l.terminal).length;
+    const localLabs = all.filter((l) => l.emu && l.emu.lab).length;
     const quizzes = all.reduce((a, l) => a + (l.quiz ? l.quiz.length : 0), 0);
     let phases = '';
     for (const p of Course.c.phases) {
@@ -53,9 +56,9 @@ const Views = (() => {
           .map((m) => {
             const d = Course.doneCount(m.lessons);
             const min = m.lessons.reduce((a, l) => a + (l.minutes || 0), 0);
-            return `<details class="mod"><summary><span class="mod-num">${m.label}</span><span><span class="mod-title">${esc(m.title)}</span><span class="mod-sum">${esc(m.summary)}</span></span><span class="mod-meta"><span>${d}/${m.lessons.length}</span>${bar(d, m.lessons.length, 'Progreso del módulo')}<span>${hours(min)}</span></span></summary>
+            return `<details class="mod"${state.filter === 'local' ? ' open' : ''}><summary><span class="mod-num">${m.label}</span><span><span class="mod-title">${esc(m.title)}</span><span class="mod-sum">${esc(m.summary)}</span></span><span class="mod-meta"><span>${d}/${m.lessons.length}</span>${bar(d, m.lessons.length, 'Progreso del módulo')}<span>${hours(min)}</span></span></summary>
               <ul class="mod-lessons">${m.lessons
-                .map((l) => `<li><a href="#${l.id}"><span class="dot${Course.isDone(l.id) ? ' done' : ''}"></span><span>${esc(l.title)}<span class="tags">${l.terminal ? '<span class="tag">terminal</span>' : ''}${l.lab ? '<span class="tag">lab</span>' : ''}${l.pending ? '<span class="tag">en preparación</span>' : ''}</span></span><span class="min">${l.minutes ? l.minutes + ' min' : ''}</span></a></li>`)
+                .map((l) => `<li data-emu="${l.emu ? l.emu.nivel : 'na'}"><a href="#${l.id}"><span class="dot${Course.isDone(l.id) ? ' done' : ''}"></span><span>${esc(l.title)}<span class="tags">${l.terminal ? '<span class="tag">terminal</span>' : ''}${l.lab ? '<span class="tag">lab</span>' : ''}${emuTag(l)}${l.pending ? '<span class="tag">en preparación</span>' : ''}</span></span><span class="min">${l.minutes ? l.minutes + ' min' : ''}</span></a></li>`)
                 .join('')}</ul></details>`;
           })
           .join('')}</section>`;
@@ -70,7 +73,7 @@ const Views = (() => {
           <a class="btn" href="#arquitectura">Elegir arquitectura para un proyecto</a>
         </div>
         <div class="overall">${bar(done, all.length, 'Progreso del curso')}<div class="overall-line"><span>${done} de ${all.length} lecciones completadas</span><span class="mono">${pct(done, all.length)} %</span></div></div>
-        <ul class="stats"><li><b>${Course.c.modules.length}</b> módulos</li><li><b>${quizzes}</b> preguntas de escenario</li><li><b>${terms}</b> ejercicios de terminal</li><li><b>${labs}</b> labs en tu cuenta</li></ul>
+        <ul class="stats"><li><b>${Course.c.modules.length}</b> módulos</li><li><b>${quizzes}</b> preguntas de escenario</li><li><b>${terms}</b> ejercicios de terminal</li><li><b>${labs}</b> labs</li><li><b>${localLabs}</b> con versión local, sin cuenta</li></ul>
       </section>
 
       <section>
@@ -80,7 +83,12 @@ const Views = (() => {
 
       <section>
         <div class="section-head"><h2>Ruta de aprendizaje</h2><p>Sigue el orden. Cada módulo usa el vocabulario del anterior.</p></div>
-        ${phases}
+        <div class="route-filter" role="group" aria-label="Filtrar la ruta">
+          <button type="button" class="btn small" data-filter="todo" aria-pressed="${state.filter !== 'local'}">Todo el curso</button>
+          <button type="button" class="btn small" data-filter="local" aria-pressed="${state.filter === 'local'}">Lo que puedo hacer hoy sin cuenta de AWS</button>
+          <span class="muted route-filter-note">${state.filter === 'local' ? 'Se ocultan las lecciones cuyo lab exige una cuenta real.' : `${localLabs} labs tienen versión local con el emulador.`} <a href="#m00-l04">Cómo funciona</a></span>
+        </div>
+        <div id="route" class="${state.filter === 'local' ? 'only-local' : ''}">${phases}</div>
       </section>
 
       <section>
@@ -124,13 +132,31 @@ const Views = (() => {
   function labHtml(l) {
     const st = Store.s.lab[l.id] || {};
     const lab = l.lab;
+    const emu = l.emu;
     const item = (text, key) => `<li><label><input type="checkbox" id="lab-${l.id}-${key}" data-lab="${key}"${st[key] ? ' checked' : ''}><span>${text}</span></label></li>`;
-    return `<section class="block lab" aria-labelledby="lab-h">
-      <div class="block-head"><h2 id="lab-h">${esc(lab.title)}</h2><span class="block-kind">Lab en tu cuenta</span></div>
-      <div class="lab-meta">${lab.time ? `<span class="chip">${esc(lab.time)}</span>` : ''}${lab.cost ? `<span class="chip cost">${esc(lab.cost)}</span>` : ''}</div>
+    const real = lab
+      ? `<div class="lab-meta">${lab.time ? `<span class="chip">${esc(lab.time)}</span>` : ''}${lab.cost ? `<span class="chip cost">${esc(lab.cost)}</span>` : ''}</div>
       ${lab.intro ? `<p style="margin:0">${lab.intro}</p>` : ''}
+      ${emu && emu.nivel === 'no' ? `<aside class="callout callout-warn"><p class="callout-label">Requiere cuenta real</p><p>${emu.nota}</p></aside>` : ''}
       <ul class="checks">${lab.steps.map((s, i) => item(s, 's' + i)).join('')}</ul>
-      ${lab.cleanup.length ? `<h3>Limpieza: hazla siempre</h3><ul class="checks">${lab.cleanup.map((s, i) => item(s, 'c' + i)).join('')}</ul>` : ''}
+      ${lab.cleanup.length ? `<h3>Limpieza: hazla siempre</h3><ul class="checks">${lab.cleanup.map((s, i) => item(s, 'c' + i)).join('')}</ul>` : ''}`
+      : '';
+    if (!emu || !emu.lab) {
+      return `<section class="block lab" aria-labelledby="lab-h">
+      <div class="block-head"><h2 id="lab-h">${esc(lab.title)}</h2><span class="block-kind">Lab en tu cuenta</span></div>
+      ${real}
+    </section>`;
+    }
+    const tab = Store.s.labTab === 'real' && lab ? 'real' : 'local';
+    const local = `<div class="lab-meta">${emu.lab.time ? `<span class="chip">${esc(emu.lab.time)}</span>` : ''}<span class="chip cost">0 USD, sin cuenta</span><span class="chip chip-emu-${emu.nivel}">${EMU_LABEL[emu.nivel]}</span></div>
+      <p style="margin:0" class="muted">Antes de empezar: emulador arrancado y variables cargadas en esta terminal. <a href="#m00-l04">Cómo se hace</a>. Ejecuta los pasos en orden y en la misma terminal: cada uno usa las variables del anterior. Haz clic en un comando para copiarlo.</p>
+      ${emu.lab.intro ? `<p style="margin:0">${emu.lab.intro}</p>` : ''}
+      <ul class="checks">${emu.lab.steps.map((s, i) => item(s, 'e' + i)).join('')}</ul>
+      <aside class="callout callout-warn"><p class="callout-label">Lo que el emulador no te enseña aquí</p><p>${emu.nota}</p>${lab ? '<p>Cuando te salga de memoria, repítelo en tu cuenta con la otra pestaña: que funcione en local no prueba que funcione o sea seguro en AWS.</p>' : ''}</aside>`;
+    return `<section class="block lab" aria-labelledby="lab-h">
+      <div class="block-head"><h2 id="lab-h">${esc(tab === 'local' ? emu.lab.title : lab.title)}</h2><span class="block-kind">Lab</span></div>
+      ${lab ? `<div class="tabs" role="tablist" aria-label="Dónde hacer el lab"><button type="button" role="tab" class="tab" data-labtab="local" aria-selected="${tab === 'local'}">En local, sin cuenta</button><button type="button" role="tab" class="tab" data-labtab="real" aria-selected="${tab === 'real'}">En tu cuenta de AWS</button></div>` : ''}
+      <div class="lab-pane">${tab === 'local' ? local : real}</div>
     </section>`;
   }
 
@@ -147,12 +173,12 @@ const Views = (() => {
         <div class="crumbs"><span>${esc(Course.phaseById[m.phase].title)}</span><span>/</span><span>${m.label} ${esc(m.title)}</span><span>/</span><span>Lección ${l.n} de ${m.lessons.length}</span></div>
         <h1>${esc(l.title)}</h1>
         <p class="lead">${esc(l.summary)}</p>
-        <div class="lesson-meta"><span class="chip">${l.minutes} min</span>${l.terminal ? '<span class="chip">Terminal</span>' : ''}${l.lab ? '<span class="chip">Lab</span>' : ''}<span class="chip${done ? ' ok' : ''}" id="done-chip">${done ? 'Completada' : 'Pendiente'}</span></div>
+        <div class="lesson-meta"><span class="chip">${l.minutes} min</span>${l.terminal ? '<span class="chip">Terminal</span>' : ''}${l.lab ? '<span class="chip">Lab</span>' : ''}${l.emu ? `<span class="chip chip-emu-${l.emu.nivel}">${EMU_LABEL[l.emu.nivel]}</span>` : ''}<span class="chip${done ? ' ok' : ''}" id="done-chip">${done ? 'Completada' : 'Pendiente'}</span></div>
       </header>
       <div class="objectives"><h2>Al terminar podrás</h2><ul>${l.objectives.map((o) => `<li>${o}</li>`).join('')}</ul></div>
       <div class="prose">${l.html}</div>
       ${l.terminal ? `<section class="block" aria-labelledby="term-h"><div class="block-head"><h2 id="term-h">Practica en la terminal</h2><span class="block-kind">Simulada · no gasta en AWS</span></div>${l.terminal.intro ? `<p style="margin:0">${l.terminal.intro}</p>` : ''}<div id="term-slot"></div></section>` : ''}
-      ${l.lab ? labHtml(l) : ''}
+      <div id="lab-slot">${l.lab || (l.emu && l.emu.lab) ? labHtml(l) : ''}</div>
       <div id="quiz-slot">${quizHtml(l)}</div>
       <footer class="lesson-foot">
         <div class="done-row"><button type="button" class="btn${done ? '' : ' primary'}" data-act="toggle-done">${done ? 'Marcar como pendiente' : 'Marcar lección como completada'}</button><span class="muted" style="font-size:.9rem">Aprobar el quiz con 70 % o más también la completa.</span></div>
@@ -164,5 +190,5 @@ const Views = (() => {
     </article>`;
   }
 
-  return { sidebar, home, ladder, lesson, quizHtml };
+  return { sidebar, home, ladder, lesson, quizHtml, labHtml };
 })();

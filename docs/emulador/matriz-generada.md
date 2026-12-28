@@ -6,7 +6,7 @@ Archivo generado por `scripts/emulador/matriz.py`. No lo edites a mano.
 
 | Resultado | Comandos |
 |---|---|
-| Funciona | 120 |
+| Funciona | 122 |
 | Responde; falta crear el recurso | 91 |
 | Responde; falta un archivo o perfil local | 18 |
 | La instancia de ejemplo no está en Session Manager | 3 |
@@ -14,7 +14,7 @@ Archivo generado por `scripts/emulador/matriz.py`. No lo edites a mano.
 | Otro error | 9 |
 | Error de cliente | 2 |
 | Solo cliente (sin API) | 4 |
-| **Total** | **252** |
+| **Total** | **254** |
 
 ## Por lección (ejercicios de terminal)
 
@@ -22,6 +22,7 @@ Archivo generado por `scripts/emulador/matriz.py`. No lo edites a mano.
 |---|---|---|---|---|
 | m00-l01 | 2 | 1 | 0 | 0 |
 | m00-l03 | 4 | 4 | 0 | 0 |
+| m00-l04 | 2 | 2 | 0 | 0 |
 | m02-l01 | 4 | 4 | 0 | 0 |
 | m02-l02 | 5 | 3 | 2 | 0 |
 | m02-l03 | 6 | 2 | 3 | 1 |

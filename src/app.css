@@ -172,6 +172,26 @@ section { display: flex; flex-direction: column; gap: 18px; }
 .tags { display: inline-flex; gap: 4px; margin-left: 6px; }
 .tag { font-family: var(--font-mono); font-size: 0.68rem; padding: 1px 6px; border-radius: 3px; background: var(--surface-2); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 
+.tag-emu-completo { background: var(--ok-soft); color: var(--ok); }
+.tag-emu-parcial { background: var(--cost-soft); color: var(--cost); }
+.tag-emu-no { background: var(--warn-soft); color: var(--warn); }
+.chip.chip-emu-completo { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
+.chip.chip-emu-parcial { color: var(--cost); border-color: var(--cost); background: var(--cost-soft); }
+.chip.chip-emu-no { color: var(--warn); border-color: var(--warn); background: var(--warn-soft); }
+.route-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.route-filter .btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.route-filter-note { font-size: 0.875rem; }
+.only-local li[data-emu="no"] { display: none; }
+#route { display: flex; flex-direction: column; gap: 18px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+.tab { border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 8px 14px; font-weight: 500; color: var(--muted); cursor: pointer; white-space: nowrap; margin-bottom: -1px; }
+.tab:hover { color: var(--ink); }
+.tab[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.lab-pane { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.checks code { overflow-wrap: anywhere; }
+.checks code.cmd { background: var(--code-bg); color: var(--code-fg); padding: 0.15em 0.45em; cursor: copy; -webkit-box-decoration-break: clone; box-decoration-break: clone; line-height: 1.9; }
+.checks code.cmd:hover { outline: 1px solid var(--accent); }
+.checks input:checked + span:has(code.cmd) { text-decoration: none; }
 .tool-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .tool { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); text-decoration: none; color: var(--ink); }
 .tool:hover { border-color: var(--accent); }

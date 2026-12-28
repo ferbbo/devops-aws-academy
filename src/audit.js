@@ -2,6 +2,7 @@
 const Audit = (() => {
   const STATUS = { ok: ['Cumple', 1], partial: ['Parcial', 0.5], fail: ['No cumple', 0], na: ['No aplica', null] };
   const ALL = AUDIT.flatMap((d) => d.controls.map((c) => Object.assign(c, { domain: d })));
+  const EMU_AUDIT = (window.EMU && window.EMU.audit) || {};
   const today = () => new Date().toISOString().slice(0, 10);
   const blank = () => ({ client: '', date: today(), example: false, st: {}, notes: {} });
   const state = () => {
@@ -96,7 +97,7 @@ Revisión contra ${total.total} controles en ${AUDIT.length} dominios, con verif
   function page() {
     const a = state();
     const seg = (c) => `<div class="seg" role="group" aria-label="Estado del control">${Object.entries(STATUS).map(([k, [label]]) => `<button type="button" data-ctl="${c.id}" data-v="${k}" aria-pressed="${a.st[c.id] === k}">${label}</button>`).join('')}</div>`;
-    const ctl = (c) => `<div class="ctl"><div class="ctl-main"><p class="ctl-text"><span class="sev sev-${c.sev}">${SEVERITY[c.sev].label}</span>${esc(c.text)}</p>${seg(c)}</div>
+    const ctl = (c) => `<div class="ctl"><div class="ctl-main"><p class="ctl-text"><span class="sev sev-${c.sev}">${SEVERITY[c.sev].label}</span>${esc(c.text)}${EMU_AUDIT[c.id] ? ' <span class="tag tag-emu-completo">emulador</span>' : ''}</p>${seg(c)}</div>
       <details><summary>Cómo verificarlo y evidencia</summary><div>
         ${c.cmd ? `<code class="cmdline">${esc(c.cmd)}</code>` : '<span class="muted">Revisión manual: entrevista, código o documentación.</span>'}
         <span><b>Recomendación:</b> ${esc(c.rec)} <a href="#${c.lesson}">Ver la lección</a></span>
@@ -106,6 +107,7 @@ Revisión contra ${total.total} controles en ${AUDIT.length} dominios, con verif
       <header class="lesson-head"><p class="eyebrow">Herramienta</p><h1>Kit de auditoría</h1><p class="lead">${ALL.length} controles en ${AUDIT.length} dominios. Marca cada uno, anota la evidencia y obtén el puntaje y el borrador del informe. Úsalo primero con tus proyectos y después con cada cliente.</p></header>
       ${a.example ? `<div class="banner"><span>Estás viendo una auditoría de ejemplo con datos de muestra.</span><button type="button" class="btn small" data-act="audit-new">Empezar una auditoría en blanco</button></div>` : ''}
       <div class="callout callout-danger"><p class="callout-label">Antes de auditar a un tercero</p><p>Ejecuta estos comandos solo con autorización escrita del dueño de la cuenta y con un rol de solo lectura. El módulo 16 explica el alcance, la carta de autorización y el rol. <a href="#m16-l02">Alcance, autorización y ética</a></p></div>
+      <div class="callout callout-tip"><p class="callout-label">Practica sin riesgo</p><p>Con el emulador local puedes sembrar una cuenta con 17 fallos, auditarla con este kit y corregirla. Los controles con la etiqueta <span class="tag tag-emu-completo">emulador</span> tienen un comando que funciona tal cual contra ella. <a href="#m16-l03">Ir al lab de la cuenta sembrada</a></p></div>
       <div class="audit-top"><div class="field"><label for="audit-client">Cliente o proyecto</label><input type="text" id="audit-client" value="${esc(a.client)}" placeholder="Nombre del proyecto"></div><div class="field"><label for="audit-date">Fecha</label><input type="date" id="audit-date" value="${esc(a.date)}"></div></div>
       <div id="audit-board">${board(a)}</div>
       ${AUDIT.map((d) => `<section class="domain"><h3>${esc(d.name)}<small>${d.controls.length} controles</small></h3><div class="controls">${d.controls.map(ctl).join('')}</div></section>`).join('')}

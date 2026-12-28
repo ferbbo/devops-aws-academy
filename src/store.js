@@ -1,7 +1,7 @@
 // Estado del alumno. Vive solo en este navegador; todo acceso a localStorage va protegido.
 const Store = (() => {
   const KEY = 'devops-aws-academy.v1';
-  const fresh = () => ({ done: {}, quiz: {}, lab: {}, term: {}, audit: null, selector: null, theme: null });
+  const fresh = () => ({ done: {}, quiz: {}, lab: {}, term: {}, audit: null, selector: null, theme: null, labTab: 'local' });
   let s = fresh();
   try {
     const raw = localStorage.getItem(KEY);

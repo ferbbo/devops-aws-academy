@@ -4,7 +4,7 @@
   const side = document.getElementById('sidebar');
   const app = document.getElementById('app');
   const navToggle = document.getElementById('nav-toggle');
-  const ui = { stage: 1, lesson: null };
+  const ui = { stage: 1, lesson: null, filter: 'todo' };
   const TITLE = Course.c.title;
 
   function setNav(open) {
@@ -73,6 +73,11 @@
   }
 
   main.addEventListener('click', (e) => {
+    const cmd = e.target.closest('code.cmd');
+    if (cmd) {
+      e.preventDefault(); // el comando vive dentro de la etiqueta de la casilla: copiar no debe marcarla
+      return copyText(cmd.textContent, 'Comando copiado');
+    }
     const copy = e.target.closest('.copy');
     if (copy) return copyText(copy.parentElement.querySelector('pre').innerText, 'Código copiado');
 
@@ -85,8 +90,28 @@
       return;
     }
 
+    const filt = e.target.closest('[data-filter]');
+    if (filt) {
+      ui.filter = filt.getAttribute('data-filter');
+      const y = window.scrollY;
+      main.innerHTML = Views.home(ui);
+      window.scrollTo(0, y);
+      const again = main.querySelector(`[data-filter="${ui.filter}"]`);
+      if (again) again.focus({ preventScroll: true });
+      return;
+    }
+
     const l = ui.lesson;
     if (!l) return;
+    const labTab = e.target.closest('[data-labtab]');
+    if (labTab) {
+      Store.s.labTab = labTab.getAttribute('data-labtab');
+      Store.save();
+      main.querySelector('#lab-slot').innerHTML = Views.labHtml(l);
+      const sel = main.querySelector(`[data-labtab="${Store.s.labTab}"]`);
+      if (sel) sel.focus({ preventScroll: true });
+      return;
+    }
     const opt = e.target.closest('.opt');
     if (opt && !opt.disabled) {
       const st = Store.s.quiz[l.id] || (Store.s.quiz[l.id] = { a: [] });

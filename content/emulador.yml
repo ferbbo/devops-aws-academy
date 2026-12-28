@@ -1,0 +1,1237 @@
+# Qué se puede practicar de cada lección con AWS Emulator en local.
+# El build lo valida y lo une a la lección. `scripts/emulador/probar-labs.py` ejecuta contra el
+# emulador cada comando entre comillas invertidas de estos labs.
+#
+#   nivel: completo | parcial | no
+#   nota:  qué hace y qué no hace el emulador en este tema (una o dos frases)
+#   lab:   variante local del lab. Los pasos se ejecutan en orden en la misma terminal: las variables
+#          de un paso se usan en los siguientes. Un paso cuyo texto dice "debe fallar" contiene solo
+#          comandos que tienen que terminar en error.
+#
+# Las lecciones que no aparecen aquí no tocan AWS.
+
+m02-l02:
+  nivel: "no"
+  nota: "El MFA de root, IAM Identity Center y los contactos alternos son ajustes de una cuenta real. El emulador tiene una sola cuenta fija, sin consola ni usuario root."
+
+m02-l03:
+  nivel: "parcial"
+  nota: "El presupuesto y sus alertas se crean y se consultan. Cost Explorer no está implementado y no existe factura, así que no hay gasto que analizar."
+  lab:
+    title: "Un presupuesto con alerta, creado desde la terminal"
+    time: "10 min"
+    steps:
+      - >-
+        Guarda tu número de cuenta: `CUENTA=$(aws sts get-caller-identity --query Account --output text)`.
+        En el emulador siempre es `000000000000`.
+      - >-
+        Crea un presupuesto mensual de 30 USD que avise al 80 %:
+        `aws budgets create-budget --account-id $CUENTA --budget '{"BudgetName":"mensual","BudgetLimit":{"Amount":"30","Unit":"USD"},"TimeUnit":"MONTHLY","BudgetType":"COST"}' --notifications-with-subscribers '[{"Notification":{"NotificationType":"ACTUAL","ComparisonOperator":"GREATER_THAN","Threshold":80,"ThresholdType":"PERCENTAGE"},"Subscribers":[{"SubscriptionType":"EMAIL","Address":"yo@ejemplo.com"}]}]'`.
+      - >-
+        Comprueba que existe, como harías en una auditoría:
+        `aws budgets describe-budgets --account-id $CUENTA --query "Budgets[].[BudgetName,BudgetLimit.Amount]" --output table`.
+      - >-
+        Lee sus alertas:
+        `aws budgets describe-notifications-for-budget --account-id $CUENTA --budget-name mensual`.
+      - >-
+        Intenta consultar el gasto. Este comando debe fallar con `NotImplemented`: es el límite del emulador en costos.
+        `aws ce get-cost-and-usage --time-period Start=2026-11-01,End=2026-12-01 --granularity MONTHLY --metrics UnblendedCost`
+
+m02-l04:
+  nivel: "completo"
+  nota: "El emulador evalúa las políticas de los usuarios y roles que creas, y en este lab niega y permite lo esperado. AWS advierte que no lo hace igual que el servicio real: repite la comprobación en tu cuenta."
+  lab:
+    title: "Mínimo privilegio que se ve negar"
+    time: "30 min"
+    intro: "Vas a crear un usuario, verlo fallar, darle solo lo que necesita y comprobar cada límite con sus propias llaves."
+    steps:
+      - >-
+        Prepara un bucket con dos prefijos:
+        `aws s3 mb s3://lab-iam` y después
+        `echo hola | aws s3 cp - s3://lab-iam/marca/logo.txt` y
+        `echo secreto | aws s3 cp - s3://lab-iam/otros/nota.txt`.
+      - >-
+        Crea el usuario y sus llaves, y guárdalas en variables:
+        `aws iam create-user --user-name lab-app`,
+        `LLAVES=$(aws iam create-access-key --user-name lab-app --query "AccessKey.[AccessKeyId,SecretAccessKey]" --output text)`.
+      - >-
+        Define un atajo para ejecutar comandos como ese usuario:
+        `como_app() { env AWS_ACCESS_KEY_ID=$(echo "$LLAVES" | cut -f1) AWS_SECRET_ACCESS_KEY=$(echo "$LLAVES" | cut -f2) AWS_SHARED_CREDENTIALS_FILE=/dev/null "$@"; }`.
+      - >-
+        Sin ninguna política, todo debe fallar con `AccessDenied`. Lee el mensaje: dice que ninguna política de identidad lo permite.
+        `como_app aws s3 ls`
+      - >-
+        Dale lo mínimo: leer y escribir solo bajo `marca/`.
+        `aws iam put-user-policy --user-name lab-app --policy-name marca --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:GetObject","s3:PutObject"],"Resource":"arn:aws:s3:::lab-iam/marca/*"}]}'`.
+      - >-
+        Comprueba lo permitido:
+        `como_app aws s3 cp s3://lab-iam/marca/logo.txt -` y
+        `echo nuevo | como_app aws s3 cp - s3://lab-iam/marca/nuevo.txt`.
+      - >-
+        Leer fuera del prefijo debe fallar:
+        `como_app aws s3 cp s3://lab-iam/otros/nota.txt -`
+      - >-
+        Listar el bucket también debe fallar, porque `s3:ListBucket` es otra acción sobre otro recurso:
+        `como_app aws s3 ls s3://lab-iam/`
+      - >-
+        Pregunta a IAM antes de probar. Debe responder `allowed` para la primera acción e `implicitDeny` para la segunda:
+        `aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::000000000000:user/lab-app --action-names s3:PutObject s3:DeleteObject --resource-arns arn:aws:s3:::lab-iam/marca/x.txt --query "EvaluationResults[].[EvalActionName,EvalDecision]" --output table`.
+      - >-
+        Añade un deny explícito y comprueba que gana a cualquier permiso:
+        `aws iam put-user-policy --user-name lab-app --policy-name congelar --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Deny","Action":"*","Resource":"*"}]}'`.
+      - >-
+        Ahora hasta lo que antes funcionaba debe fallar, y el mensaje menciona un deny explícito:
+        `como_app aws s3 cp s3://lab-iam/marca/logo.txt -`
+      - >-
+        Valida una política antes de usarla. Access Analyzer debe avisar del comodín:
+        `aws accessanalyzer validate-policy --policy-type IDENTITY_POLICY --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"*","Resource":"*"}]}' --query "findings[].[findingType,issueCode]" --output table`.
+
+m02-l05:
+  nivel: "parcial"
+  nota: "Los perfiles con nombre y la asunción de roles funcionan. El inicio de sesión con SSO no existe en el emulador: `aws configure sso` se practica en la cuenta real."
+  lab:
+    title: "Un perfil de solo lectura que asume un rol"
+    time: "15 min"
+    steps:
+      - >-
+        Crea un rol que cualquier identidad de la cuenta puede asumir y dale solo lectura:
+        `aws iam create-role --role-name lab-lectura --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":"arn:aws:iam::000000000000:root"},"Action":"sts:AssumeRole"}]}'` y
+        `aws iam attach-role-policy --role-name lab-lectura --policy-arn arn:aws:iam::aws:policy/job-function/ViewOnlyAccess`.
+      - >-
+        Declara un perfil que asume ese rol con las credenciales del perfil por defecto:
+        `aws configure set profile.lab-lectura.role_arn arn:aws:iam::000000000000:role/lab-lectura`,
+        `aws configure set profile.lab-lectura.source_profile default` y
+        `aws configure set profile.lab-lectura.region us-east-1`.
+      - >-
+        Confirma con qué identidad trabajas en cada perfil. Es el primer comando en cualquier cuenta:
+        `aws sts get-caller-identity --query Arn --output text` y
+        `aws sts get-caller-identity --profile lab-lectura --query Arn --output text`.
+      - >-
+        Con el perfil de lectura puedes describir:
+        `aws ec2 describe-vpcs --profile lab-lectura --query "length(Vpcs)"`.
+      - >-
+        Pero crear debe fallar:
+        `aws s3 mb s3://lab-no-deberia --profile lab-lectura`
+
+m03-l01:
+  nivel: "completo"
+  nota: "Toda la VPC se construye y se consulta igual que en AWS. Lo que no existe es el tráfico: nada circula por estas rutas."
+  lab:
+    title: "La VPC de acme, pieza por pieza"
+    time: "25 min"
+    steps:
+      - >-
+        Crea la VPC y guarda su id:
+        `VPC=$(aws ec2 create-vpc --cidr-block 10.20.0.0/16 --tag-specifications 'ResourceType=vpc,Tags=[{Key=Name,Value=acme-lab}]' --query Vpc.VpcId --output text)`.
+      - >-
+        Dos subnets en zonas distintas, una que será pública y otra privada:
+        `PUB=$(aws ec2 create-subnet --vpc-id $VPC --cidr-block 10.20.1.0/24 --availability-zone us-east-1a --query Subnet.SubnetId --output text)` y
+        `PRIV=$(aws ec2 create-subnet --vpc-id $VPC --cidr-block 10.20.11.0/24 --availability-zone us-east-1b --query Subnet.SubnetId --output text)`.
+      - >-
+        Crea el internet gateway y conéctalo:
+        `IGW=$(aws ec2 create-internet-gateway --query InternetGateway.InternetGatewayId --output text)` y
+        `aws ec2 attach-internet-gateway --internet-gateway-id $IGW --vpc-id $VPC`.
+      - >-
+        Lo que hace pública a una subnet es su ruta. Crea la tabla, la ruta por defecto y asóciala solo a `PUB`:
+        `RTB=$(aws ec2 create-route-table --vpc-id $VPC --query RouteTable.RouteTableId --output text)`,
+        `aws ec2 create-route --route-table-id $RTB --destination-cidr-block 0.0.0.0/0 --gateway-id $IGW` y
+        `aws ec2 associate-route-table --route-table-id $RTB --subnet-id $PUB`.
+      - >-
+        Comprueba la diferencia. La tabla de `PUB` tiene ruta al gateway:
+        `aws ec2 describe-route-tables --route-table-ids $RTB --query "RouteTables[0].Routes[].[DestinationCidrBlock,GatewayId]" --output table`.
+      - >-
+        La subnet privada no tiene asociación propia: usa la tabla principal, que solo tiene la ruta local.
+        `aws ec2 describe-route-tables --filters Name=vpc-id,Values=$VPC Name=association.main,Values=true --query "RouteTables[0].Routes[].[DestinationCidrBlock,GatewayId]" --output table`.
+      - >-
+        Dibuja en tu bitácora lo que acabas de crear, con los CIDR. Después bórralo en orden inverso para practicar las dependencias:
+        `aws ec2 delete-subnet --subnet-id $PRIV`.
+
+m03-l02:
+  nivel: "completo"
+  nota: "Las reglas se crean, se consultan y se auditan igual. El emulador no filtra tráfico con ellas: aquí aprendes a leer y corregir reglas, no a comprobar su efecto."
+  lab:
+    title: "El patrón web-app-db y su auditoría"
+    time: "20 min"
+    steps:
+      - >-
+        Crea una VPC y dos security groups:
+        `VPC=$(aws ec2 create-vpc --cidr-block 10.21.0.0/16 --query Vpc.VpcId --output text)`,
+        `WEB=$(aws ec2 create-security-group --group-name lab-web --description "Entrada web" --vpc-id $VPC --query GroupId --output text)` y
+        `DB=$(aws ec2 create-security-group --group-name lab-db --description "Base de datos" --vpc-id $VPC --query GroupId --output text)`.
+      - >-
+        La web acepta 443 desde internet:
+        `aws ec2 authorize-security-group-ingress --group-id $WEB --protocol tcp --port 443 --cidr 0.0.0.0/0`.
+      - >-
+        La base acepta 5432 solo desde el security group de la web, por referencia y no por rango de IP:
+        `aws ec2 authorize-security-group-ingress --group-id $DB --protocol tcp --port 5432 --source-group $WEB`.
+      - >-
+        Comete el error clásico a propósito, abrir SSH al mundo:
+        `aws ec2 authorize-security-group-ingress --group-id $WEB --protocol tcp --port 22 --cidr 0.0.0.0/0`.
+      - >-
+        Encuéntralo con la consulta de auditoría del curso. Debe listar `lab-web` y no `lab-db`:
+        `aws ec2 describe-security-groups --filters Name=ip-permission.cidr,Values=0.0.0.0/0 Name=ip-permission.from-port,Values=22 --query "SecurityGroups[].[GroupId,GroupName]" --output table`.
+      - >-
+        Corrígelo y repite la consulta hasta que salga vacía:
+        `aws ec2 revoke-security-group-ingress --group-id $WEB --protocol tcp --port 22 --cidr 0.0.0.0/0`.
+      - >-
+        Lee la regla por referencia tal como la verá un auditor:
+        `aws ec2 describe-security-groups --group-ids $DB --query "SecurityGroups[0].IpPermissions[].[FromPort,UserIdGroupPairs[0].GroupId,IpRanges[0].CidrIp]" --output table`.
+
+m03-l03:
+  nivel: "completo"
+  nota: "El endpoint y el NAT gateway se crean y aparecen en las consultas de costo. En el emulador un NAT no cuesta nada; en tu cuenta, unos 33 USD al mes desde que existe."
+  lab:
+    title: "Endpoint de S3 y la caza del NAT olvidado"
+    time: "15 min"
+    steps:
+      - >-
+        Prepara la red:
+        `VPC=$(aws ec2 create-vpc --cidr-block 10.22.0.0/16 --query Vpc.VpcId --output text)`,
+        `SUB=$(aws ec2 create-subnet --vpc-id $VPC --cidr-block 10.22.1.0/24 --query Subnet.SubnetId --output text)` y
+        `RTB=$(aws ec2 create-route-table --vpc-id $VPC --query RouteTable.RouteTableId --output text)`.
+      - >-
+        Crea el gateway endpoint de S3, que es gratis:
+        `aws ec2 create-vpc-endpoint --vpc-id $VPC --service-name com.amazonaws.us-east-1.s3 --route-table-ids $RTB --query "VpcEndpoint.[VpcEndpointId,VpcEndpointType]" --output text`.
+      - >-
+        Lista los endpoints con su tipo. Los de tipo `Interface` son los que cuestan:
+        `aws ec2 describe-vpc-endpoints --query "VpcEndpoints[].[VpcEndpointId,VpcEndpointType,ServiceName]" --output table`.
+      - >-
+        Crea un NAT gateway, el cobro sorpresa más común:
+        `EIP=$(aws ec2 allocate-address --domain vpc --query AllocationId --output text)` y
+        `NAT=$(aws ec2 create-nat-gateway --subnet-id $SUB --allocation-id $EIP --query NatGateway.NatGatewayId --output text)`.
+      - >-
+        Encuéntralo como lo harías en la cuenta de un cliente:
+        `aws ec2 describe-nat-gateways --query "NatGateways[].[NatGatewayId,State,SubnetId]" --output table`.
+      - >-
+        Bórralo y libera su IP, que sigue costando si queda reservada:
+        `aws ec2 delete-nat-gateway --nat-gateway-id $NAT` y
+        `aws ec2 release-address --allocation-id $EIP`.
+
+m03-l04:
+  nivel: "parcial"
+  nota: "La instancia aparece en Session Manager cuando lleva su perfil y `send-command` devuelve salida. Es un sistema simulado: no hay sesión interactiva real ni software que instalar."
+  lab:
+    title: "Una instancia sin llaves ni puerto 22"
+    time: "20 min"
+    steps:
+      - >-
+        Crea el rol que el agente de SSM necesita y su perfil de instancia:
+        `aws iam create-role --role-name lab-ssm --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"ec2.amazonaws.com"},"Action":"sts:AssumeRole"}]}'`,
+        `aws iam attach-role-policy --role-name lab-ssm --policy-arn arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore`,
+        `aws iam create-instance-profile --instance-profile-name lab-ssm` y
+        `aws iam add-role-to-instance-profile --instance-profile-name lab-ssm --role-name lab-ssm`.
+      - >-
+        Prepara red y un security group sin ninguna regla de entrada:
+        `VPC=$(aws ec2 create-vpc --cidr-block 10.23.0.0/16 --query Vpc.VpcId --output text)`,
+        `SUB=$(aws ec2 create-subnet --vpc-id $VPC --cidr-block 10.23.1.0/24 --query Subnet.SubnetId --output text)` y
+        `SG=$(aws ec2 create-security-group --group-name lab-sin-entrada --description "Sin reglas de entrada" --vpc-id $VPC --query GroupId --output text)`.
+      - >-
+        Lanza la instancia con el perfil y con IMDSv2 obligatorio:
+        `AMI=$(aws ec2 describe-images --owners amazon --filters "Name=name,Values=al2023-ami-2023*-arm64" --query "Images[0].ImageId" --output text)` y
+        `ID=$(aws ec2 run-instances --image-id $AMI --instance-type t4g.small --subnet-id $SUB --security-group-ids $SG --iam-instance-profile Name=lab-ssm --metadata-options HttpTokens=required --query "Instances[0].InstanceId" --output text)`.
+      - >-
+        Espera a que arranque y comprueba que Session Manager la ve como `Online`:
+        `aws ec2 wait instance-running --instance-ids $ID`, `sleep 15` y
+        `aws ssm describe-instance-information --query "InstanceInformationList[].[InstanceId,PingStatus]" --output table`.
+      - >-
+        Ejecuta un comando sin SSH y lee su salida:
+        `CMD=$(aws ssm send-command --instance-ids $ID --document-name AWS-RunShellScript --parameters 'commands=["uname -a"]' --query Command.CommandId --output text)`, `sleep 6` y
+        `aws ssm get-command-invocation --command-id $CMD --instance-id $ID --query "[Status,StandardOutputContent]" --output text`.
+      - >-
+        Confirma lo que un auditor quiere ver: ninguna regla de entrada en el security group.
+        `aws ec2 describe-security-groups --group-ids $SG --query "length(SecurityGroups[0].IpPermissions)"`.
+
+m04-l01:
+  nivel: "parcial"
+  nota: "Lanzas y configuras la instancia con todas sus opciones, y la auditoría de esas opciones es real. Dentro no hay un Linux de verdad: nada de Docker, paquetes ni puertos."
+  lab:
+    title: "Los ajustes de una instancia de producción"
+    time: "15 min"
+    steps:
+      - >-
+        Busca la AMI más reciente de Amazon Linux 2023 para ARM en vez de copiar un id:
+        `AMI=$(aws ec2 describe-images --owners amazon --filters "Name=name,Values=al2023-ami-2023*-arm64" --query "sort_by(Images,&CreationDate)[-1].ImageId" --output text)`.
+      - >-
+        Lanza una instancia mal configurada a propósito, con IMDSv1 permitido:
+        `MALA=$(aws ec2 run-instances --image-id $AMI --instance-type t4g.micro --metadata-options HttpTokens=optional --query "Instances[0].InstanceId" --output text)`.
+      - >-
+        Lanza otra bien configurada: IMDSv2 obligatorio, disco gp3 cifrado y etiquetas.
+        `BUENA=$(aws ec2 run-instances --image-id $AMI --instance-type t4g.small --metadata-options HttpTokens=required --block-device-mappings 'DeviceName=/dev/xvda,Ebs={VolumeSize=20,VolumeType=gp3,Encrypted=true}' --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=acme-api},{Key=Environment,Value=lab}]' --query "Instances[0].InstanceId" --output text)`.
+      - >-
+        Audita IMDS en todas las instancias. Debe aparecer una con `optional`:
+        `aws ec2 describe-instances --query "Reservations[].Instances[].[InstanceId,InstanceType,MetadataOptions.HttpTokens]" --output table`.
+      - >-
+        Corrige la mala sin relanzarla:
+        `aws ec2 modify-instance-metadata-options --instance-id $MALA --http-tokens required`.
+      - >-
+        Revisa qué volúmenes están cifrados:
+        `aws ec2 describe-volumes --query "Volumes[].[VolumeId,VolumeType,Size,Encrypted]" --output table`.
+      - >-
+        Termina las dos, como al cerrar cualquier lab:
+        `aws ec2 terminate-instances --instance-ids $MALA $BUENA --query "TerminatingInstances[].CurrentState.Name" --output text`.
+
+m04-l02:
+  nivel: "no"
+  nota: "Lightsail no se midió contra el emulador. Su valor está en el precio fijo y en el panel, que solo existen en la cuenta real."
+
+m04-l03:
+  nivel: "no"
+  nota: "El emulador registra clústeres, task definitions y servicios, y valida roles e imágenes, pero en las pruebas ninguna tarea llegó a ejecutarse. Fargate se practica en la cuenta."
+
+m04-l04:
+  nivel: "completo"
+  nota: "El emulador ejecuta el código de la función y su URL responde por HTTPS en un puerto local. La función corre en tu equipo con tus permisos, sin aislamiento: usa solo el código del curso."
+  lab:
+    title: "Una función con URL pública, de cero a borrada"
+    time: "20 min"
+    steps:
+      - >-
+        Escribe la función y empaquétala:
+        `mkdir -p /tmp/lab-fn && cd /tmp/lab-fn`,
+        `echo 'exports.handler = async (e) => ({ statusCode: 200, body: JSON.stringify({ ok: true, ruta: e.rawPath }) });' > index.js` y
+        `python3 -c "import zipfile; z = zipfile.ZipFile('fn.zip', 'w'); z.write('index.js'); z.close()"`.
+      - >-
+        Crea el rol de ejecución. La trust policy debe confiar en Lambda, no en EC2:
+        `aws iam create-role --role-name lab-fn --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}'`.
+      - >-
+        Crea la función y espera a que esté activa:
+        `aws lambda create-function --function-name lab-webhook --runtime nodejs22.x --handler index.handler --role arn:aws:iam::000000000000:role/lab-fn --zip-file fileb://fn.zip --query State --output text` y
+        `aws lambda wait function-active-v2 --function-name lab-webhook`.
+      - >-
+        Invócala directamente:
+        `aws lambda invoke --function-name lab-webhook --payload '{"rawPath":"/prueba"}' --cli-binary-format raw-in-base64-out salida.json` y `cat salida.json`.
+      - >-
+        Dale una URL pública y guárdala:
+        `URL=$(aws lambda create-function-url-config --function-name lab-webhook --auth-type NONE --query FunctionUrl --output text)`.
+      - >-
+        Pruébala. Todavía responde 403: la URL existe, pero nadie tiene permiso de invocarla.
+        `curl -s --cacert "$AWS_CA_BUNDLE" -o /dev/null -w "%{http_code}\n" "$URL"`.
+      - >-
+        Añade los dos permisos que exige una URL pública:
+        `aws lambda add-permission --function-name lab-webhook --statement-id url --action lambda:InvokeFunctionUrl --principal '*' --function-url-auth-type NONE` y
+        `aws lambda add-permission --function-name lab-webhook --statement-id invocar --action lambda:InvokeFunction --principal '*'`.
+      - >-
+        Ahora responde 200 con el cuerpo de tu función:
+        `curl -s --cacert "$AWS_CA_BUNDLE" "$URL"`.
+      - >-
+        Borra todo:
+        `aws lambda delete-function-url-config --function-name lab-webhook` y
+        `aws lambda delete-function --function-name lab-webhook`.
+
+m04-l05:
+  nivel: "no"
+  nota: "La hoja de decisión se apoya en el gasto real de tu cuenta, y Cost Explorer no está implementado en el emulador."
+
+m05-l02:
+  nivel: "parcial"
+  nota: "RDS levanta un motor compatible con PostgreSQL en un puerto local: conexión, roles y TLS se comportan como esperas. No es PostgreSQL completo, así que `pg_dump` y parte del SQL avanzado fallan."
+  lab:
+    title: "Una base con rol de aplicación sin privilegios"
+    time: "25 min"
+    intro: "Necesitas `psql` instalado en tu equipo."
+    steps:
+      - >-
+        Crea la instancia y espera a que esté disponible:
+        `aws rds create-db-instance --db-instance-identifier lab-db --db-instance-class db.t4g.micro --engine postgres --master-username acme --master-user-password 'Cambiar123456' --allocated-storage 20 --storage-encrypted --backup-retention-period 7 --no-publicly-accessible --query DBInstance.DBInstanceStatus --output text` y
+        `aws rds wait db-instance-available --db-instance-identifier lab-db`.
+      - >-
+        El emulador publica la base en un puerto propio. Léelo, no lo supongas:
+        `PUERTO=$(aws rds describe-db-instances --db-instance-identifier lab-db --query "DBInstances[0].Endpoint.Port" --output text)`.
+      - >-
+        Define un atajo de conexión como usuario maestro:
+        `maestro() { PGPASSWORD='Cambiar123456' psql "host=127.0.0.1 port=$PUERTO user=acme dbname=postgres" -At "$@"; }`.
+      - >-
+        Comprueba que el usuario maestro no es superusuario, igual que en RDS. Debe devolver `f`:
+        `maestro -c "select rolsuper from pg_roles where rolname = current_user"`.
+      - >-
+        Crea una tabla de movimientos y un rol de aplicación que solo puede leer e insertar:
+        `maestro -c "create table movimientos(id int primary key, puntos int); create role acme_app login password 'App123456'; grant select, insert on movimientos to acme_app"`.
+      - >-
+        Conéctate como la aplicación e inserta:
+        `PGPASSWORD='App123456' psql "host=127.0.0.1 port=$PUERTO user=acme_app dbname=postgres" -c "insert into movimientos values (1, 10)"`.
+      - >-
+        Borrar debe fallar con `permission denied`. Esa es la garantía de un historial de solo inserción:
+        `PGPASSWORD='App123456' psql -v ON_ERROR_STOP=1 "host=127.0.0.1 port=$PUERTO user=acme_app dbname=postgres" -c "delete from movimientos"`
+      - >-
+        Conectar sin TLS también debe fallar:
+        `PGPASSWORD='Cambiar123456' psql "host=127.0.0.1 port=$PUERTO user=acme dbname=postgres sslmode=disable" -c "select 1"`
+      - >-
+        Cierra con la consulta del auditor sobre la instancia:
+        `aws rds describe-db-instances --db-instance-identifier lab-db --query "DBInstances[0].[PubliclyAccessible,StorageEncrypted,BackupRetentionPeriod]" --output text`.
+
+m05-l03:
+  nivel: "completo"
+  nota: "S3 se comporta igual, incluidas las URLs prefirmadas. Las URLs apuntan a `127.0.0.1` y usan el certificado del emulador: sirven en tu equipo, no en el navegador de otra persona."
+  lab:
+    title: "Bucket privado con URL prefirmada"
+    time: "20 min"
+    steps:
+      - >-
+        Crea el bucket y ciérralo al público de forma explícita:
+        `aws s3 mb s3://lab-marca` y
+        `aws s3api put-public-access-block --bucket lab-marca --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true`.
+      - >-
+        Activa versiones y sube dos veces el mismo archivo:
+        `aws s3api put-bucket-versioning --bucket lab-marca --versioning-configuration Status=Enabled`,
+        `echo "logo v1" | aws s3 cp - s3://lab-marca/logos/acme.txt` y
+        `echo "logo v2" | aws s3 cp - s3://lab-marca/logos/acme.txt`.
+      - >-
+        Comprueba que guarda las dos versiones:
+        `aws s3api list-object-versions --bucket lab-marca --prefix logos/acme.txt --query "Versions[].[VersionId,IsLatest]" --output table`.
+      - >-
+        Añade una regla que borre las versiones antiguas a los 30 días:
+        `aws s3api put-bucket-lifecycle-configuration --bucket lab-marca --lifecycle-configuration '{"Rules":[{"ID":"versiones-viejas","Status":"Enabled","Filter":{"Prefix":""},"NoncurrentVersionExpiration":{"NoncurrentDays":30}}]}'`.
+      - >-
+        Genera una URL prefirmada de cinco minutos:
+        `URL=$(aws s3 presign s3://lab-marca/logos/acme.txt --expires-in 300)`.
+      - >-
+        Descarga con la URL firmada. Debe devolver `logo v2`:
+        `curl -s --cacert "$AWS_CA_BUNDLE" "$URL"`.
+      - >-
+        Quita la firma y repite. Debe devolver un código 403:
+        `curl -s --cacert "$AWS_CA_BUNDLE" -o /dev/null -w "%{http_code}\n" "${URL%%\?*}"`.
+      - >-
+        Exige TLS con una política de bucket y léela de vuelta:
+        `aws s3api put-bucket-policy --bucket lab-marca --policy '{"Version":"2012-10-17","Statement":[{"Sid":"SoloTLS","Effect":"Deny","Principal":"*","Action":"s3:*","Resource":["arn:aws:s3:::lab-marca","arn:aws:s3:::lab-marca/*"],"Condition":{"Bool":{"aws:SecureTransport":"false"}}}]}'` y
+        `aws s3api get-bucket-policy --bucket lab-marca --query Policy --output text`.
+
+m05-l04:
+  nivel: "parcial"
+  nota: "El simulacro de snapshot y restauración funciona con datos de verdad. `pg_dump` falla contra el motor emulado: el respaldo lógico a S3 se practica con un PostgreSQL real."
+  lab:
+    title: "Tu primer restore cronometrado, en local"
+    time: "20 min"
+    intro: "Necesitas `psql`. Anota la hora al empezar el paso 4: ese tiempo es tu RTO."
+    steps:
+      - >-
+        Crea la base y carga datos:
+        `aws rds create-db-instance --db-instance-identifier lab-restore --db-instance-class db.t4g.micro --engine postgres --master-username acme --master-user-password 'Cambiar123456' --allocated-storage 20 --backup-retention-period 7 --query DBInstance.DBInstanceStatus --output text`,
+        `aws rds wait db-instance-available --db-instance-identifier lab-restore` y
+        `P1=$(aws rds describe-db-instances --db-instance-identifier lab-restore --query "DBInstances[0].Endpoint.Port" --output text)`.
+      - >-
+        Inserta tres pedidos:
+        `PGPASSWORD='Cambiar123456' psql "host=127.0.0.1 port=$P1 user=acme dbname=postgres" -c "create table pedidos(id int primary key, total int); insert into pedidos values (1,100),(2,250),(3,80)"`.
+      - >-
+        Toma un snapshot manual y espera a que termine:
+        `aws rds create-db-snapshot --db-instance-identifier lab-restore --db-snapshot-identifier lab-antes --query DBSnapshot.Status --output text` y
+        `aws rds wait db-snapshot-available --db-snapshot-identifier lab-antes`.
+      - >-
+        Provoca el desastre: alguien borra la tabla en producción.
+        `PGPASSWORD='Cambiar123456' psql "host=127.0.0.1 port=$P1 user=acme dbname=postgres" -c "delete from pedidos"`.
+      - >-
+        Restaura en una instancia nueva, nunca encima de la original:
+        `aws rds restore-db-instance-from-db-snapshot --db-instance-identifier lab-restaurada --db-snapshot-identifier lab-antes --query DBInstance.DBInstanceStatus --output text` y
+        `aws rds wait db-instance-available --db-instance-identifier lab-restaurada`.
+      - >-
+        Valida la copia. Debe devolver 3:
+        `P2=$(aws rds describe-db-instances --db-instance-identifier lab-restaurada --query "DBInstances[0].Endpoint.Port" --output text)` y
+        `PGPASSWORD='Cambiar123456' psql "host=127.0.0.1 port=$P2 user=acme dbname=postgres" -At -c "select count(*) from pedidos"`.
+      - >-
+        Comprueba el límite del emulador. `pg_dump` debe fallar aquí; en un PostgreSQL real, funciona:
+        `PGPASSWORD='Cambiar123456' pg_dump "host=127.0.0.1 port=$P2 user=acme dbname=postgres"`
+
+m06-l01:
+  nivel: "parcial"
+  nota: "La zona y sus registros se crean y Route 53 responde por su API. Nada resuelve en tu navegador: delegar un dominio real exige la cuenta y un registrador."
+  lab:
+    title: "Una zona con sus registros"
+    time: "15 min"
+    steps:
+      - >-
+        Crea la zona y guarda su id:
+        `ZONA=$(aws route53 create-hosted-zone --name lab.ejemplo.com --caller-reference lab-$(date +%s) --query HostedZone.Id --output text)`.
+      - >-
+        Mira los servidores de nombres que tendrías que poner en tu registrador:
+        `aws route53 get-hosted-zone --id $ZONA --query "DelegationSet.NameServers" --output table`.
+      - >-
+        Crea un registro A para la API con TTL corto y un CNAME para la app:
+        `aws route53 change-resource-record-sets --hosted-zone-id $ZONA --change-batch '{"Changes":[{"Action":"UPSERT","ResourceRecordSet":{"Name":"api.lab.ejemplo.com","Type":"A","TTL":300,"ResourceRecords":[{"Value":"203.0.113.10"}]}},{"Action":"UPSERT","ResourceRecordSet":{"Name":"app.lab.ejemplo.com","Type":"CNAME","TTL":300,"ResourceRecords":[{"Value":"d111111abcdef8.cloudfront.net"}]}}]}'`.
+      - >-
+        Lista los registros de la zona:
+        `aws route53 list-resource-record-sets --hosted-zone-id $ZONA --query "ResourceRecordSets[].[Name,Type,TTL]" --output table`.
+      - >-
+        Pregunta a Route 53 qué respondería, sin esperar propagación:
+        `aws route53 test-dns-answer --hosted-zone-id $ZONA --record-name api.lab.ejemplo.com --record-type A --query "[ResponseCode,RecordData[0]]" --output text`.
+
+m06-l02:
+  nivel: "parcial"
+  nota: "El certificado se solicita y ACM devuelve el registro de validación. Se queda en `PENDING_VALIDATION`: emitirlo exige un dominio real con ese registro publicado."
+  lab:
+    title: "Solicitar un certificado y leer su validación"
+    time: "10 min"
+    steps:
+      - >-
+        Solicita el certificado para el dominio y su comodín, con validación por DNS:
+        `CERT=$(aws acm request-certificate --domain-name lab.ejemplo.com --subject-alternative-names '*.lab.ejemplo.com' --validation-method DNS --query CertificateArn --output text)`.
+      - >-
+        Lee el registro CNAME que ACM te pide publicar:
+        `sleep 5` y
+        `aws acm describe-certificate --certificate-arn $CERT --query "Certificate.DomainValidationOptions[0].ResourceRecord" --output table`.
+      - >-
+        Comprueba el estado. Aquí se queda en `PENDING_VALIDATION`:
+        `aws acm describe-certificate --certificate-arn $CERT --query Certificate.Status --output text`.
+      - >-
+        Lista los certificados como en una revisión de expiraciones:
+        `aws acm list-certificates --query "CertificateSummaryList[].[DomainName,Status]" --output table`.
+
+m06-l03:
+  nivel: "completo"
+  nota: "CloudFront sirve el bucket privado por HTTPS en un puerto local, con redirección desde HTTP. No hay red de distribución ni dominio propio: caché global y certificado de tu dominio se ven en la cuenta."
+  lab:
+    title: "Tu SPA en CloudFront, con el bucket privado"
+    time: "25 min"
+    steps:
+      - >-
+        Crea un sitio mínimo con un archivo con hash y un `index.html`:
+        `mkdir -p /tmp/lab-spa/assets && cd /tmp/lab-spa`,
+        `echo '<h1>hola desde la SPA</h1>' > index.html` y
+        `echo 'console.log("app")' > assets/app-3f9a1c.js`.
+      - >-
+        Crea el bucket y sube los archivos con la caché correcta: un año para los que llevan hash, ninguna para el `index.html`.
+        `aws s3 mb s3://lab-spa`,
+        `aws s3 sync . s3://lab-spa --delete --exclude index.html --cache-control "public,max-age=31536000,immutable"` y
+        `aws s3 cp index.html s3://lab-spa/index.html --cache-control no-cache`.
+      - >-
+        Crea el Origin Access Control:
+        `OAC=$(aws cloudfront create-origin-access-control --origin-access-control-config Name=lab-spa,SigningProtocol=sigv4,SigningBehavior=always,OriginAccessControlOriginType=s3 --query OriginAccessControl.Id --output text)`.
+      - >-
+        Crea la distribución y guarda su id y su dominio:
+        `DIST=$(aws cloudfront create-distribution --distribution-config '{"CallerReference":"lab-spa","Comment":"lab","Enabled":true,"DefaultRootObject":"index.html","Origins":{"Quantity":1,"Items":[{"Id":"s3","DomainName":"lab-spa.s3.us-east-1.amazonaws.com","OriginAccessControlId":"'$OAC'","S3OriginConfig":{"OriginAccessIdentity":""}}]},"DefaultCacheBehavior":{"TargetOriginId":"s3","ViewerProtocolPolicy":"redirect-to-https","CachePolicyId":"658327ea-f89d-4fab-a63d-7e88639e58f6"}}' --query "Distribution.[Id,DomainName]" --output text)`,
+        `ID=$(echo "$DIST" | cut -f1)` y `DOMINIO=$(echo "$DIST" | cut -f2)`.
+      - >-
+        Permite leer el bucket solo a esa distribución:
+        `aws s3api put-bucket-policy --bucket lab-spa --policy '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"cloudfront.amazonaws.com"},"Action":"s3:GetObject","Resource":"arn:aws:s3:::lab-spa/*","Condition":{"StringEquals":{"AWS:SourceArn":"arn:aws:cloudfront::000000000000:distribution/'$ID'"}}}]}'`.
+      - >-
+        Abre el sitio por HTTPS. Debe devolver tu `index.html`:
+        `curl -s --cacert "$AWS_CA_BUNDLE" "https://$DOMINIO/"`.
+      - >-
+        Comprueba la redirección desde HTTP. Debe devolver 301:
+        `curl -s -o /dev/null -w "%{http_code}\n" "http://$DOMINIO/"`.
+      - >-
+        Publica un cambio e invalida solo lo necesario:
+        `echo '<h1>versión 2</h1>' > index.html`,
+        `aws s3 cp index.html s3://lab-spa/index.html --cache-control no-cache` y
+        `aws cloudfront create-invalidation --distribution-id $ID --paths "/" "/index.html" --query Invalidation.Status --output text`.
+
+m06-l04:
+  nivel: "parcial"
+  nota: "El balanceador recibe un puerto local y enruta de verdad hacia una función Lambda. Con tareas de ECS no se pudo comprobar: el ALB delante de contenedores se practica en la cuenta."
+  lab:
+    title: "Un ALB que enruta a una función"
+    time: "20 min"
+    steps:
+      - >-
+        Prepara la red. Un ALB exige dos subnets en zonas distintas y una VPC con internet gateway:
+        `VPC=$(aws ec2 create-vpc --cidr-block 10.24.0.0/16 --query Vpc.VpcId --output text)`,
+        `IGW=$(aws ec2 create-internet-gateway --query InternetGateway.InternetGatewayId --output text)`,
+        `aws ec2 attach-internet-gateway --internet-gateway-id $IGW --vpc-id $VPC`,
+        `S1=$(aws ec2 create-subnet --vpc-id $VPC --cidr-block 10.24.1.0/24 --availability-zone us-east-1a --query Subnet.SubnetId --output text)` y
+        `S2=$(aws ec2 create-subnet --vpc-id $VPC --cidr-block 10.24.2.0/24 --availability-zone us-east-1b --query Subnet.SubnetId --output text)`.
+      - >-
+        Crea una función que hará de destino:
+        `mkdir -p /tmp/lab-alb && cd /tmp/lab-alb`,
+        `echo 'exports.handler = async () => ({ statusCode: 200, headers: { "content-type": "text/plain" }, body: "respuesta de la API" });' > index.js`,
+        `python3 -c "import zipfile; z = zipfile.ZipFile('fn.zip', 'w'); z.write('index.js'); z.close()"`,
+        `aws iam create-role --role-name lab-alb-fn --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Service":"lambda.amazonaws.com"},"Action":"sts:AssumeRole"}]}'`,
+        `aws lambda create-function --function-name lab-api --runtime nodejs22.x --handler index.handler --role arn:aws:iam::000000000000:role/lab-alb-fn --zip-file fileb://fn.zip --query State --output text` y
+        `aws lambda wait function-active-v2 --function-name lab-api`.
+      - >-
+        Crea el balanceador y guarda su ARN y su dirección:
+        `ALB=$(aws elbv2 create-load-balancer --name lab-alb --subnets $S1 $S2 --query "LoadBalancers[0].[LoadBalancerArn,DNSName]" --output text)`.
+      - >-
+        Crea el target group de tipo Lambda, autoriza al balanceador a invocar la función y regístrala:
+        `TG=$(aws elbv2 create-target-group --name lab-api --target-type lambda --query "TargetGroups[0].TargetGroupArn" --output text)`,
+        `aws lambda add-permission --function-name lab-api --statement-id alb --action lambda:InvokeFunction --principal elasticloadbalancing.amazonaws.com --source-arn $TG` y
+        `aws elbv2 register-targets --target-group-arn $TG --targets Id=arn:aws:lambda:us-east-1:000000000000:function:lab-api`.
+      - >-
+        Crea el listener que reenvía todo al target group:
+        `aws elbv2 create-listener --load-balancer-arn $(echo "$ALB" | cut -f1) --protocol HTTP --port 80 --default-actions Type=forward,TargetGroupArn=$TG --query "Listeners[0].Port" --output text`.
+      - >-
+        Haz una petición al balanceador. Debe responder tu función:
+        `curl -s "http://$(echo "$ALB" | cut -f2)/"`.
+      - >-
+        Revisa lo que mira un auditor: esquema, estado y listeners.
+        `aws elbv2 describe-load-balancers --names lab-alb --query "LoadBalancers[0].[Scheme,State.Code]" --output text`.
+
+m07-l03:
+  nivel: "no"
+  nota: "Docker Compose en un servidor necesita un servidor. La instancia del emulador no ejecuta Docker."
+
+m07-l04:
+  nivel: "parcial"
+  nota: "El repositorio, sus políticas y la API de registro funcionan, y la etiqueta inmutable rechaza una segunda subida. La subida se verificó con un cliente de registro, no con `docker push`: Docker necesita confiar antes en el certificado del emulador."
+  lab:
+    title: "Un repositorio de ECR bien configurado"
+    time: "15 min"
+    steps:
+      - >-
+        Crea el repositorio con etiquetas inmutables y escaneo al subir:
+        `aws ecr create-repository --repository-name lab/api --image-tag-mutability IMMUTABLE --image-scanning-configuration scanOnPush=true --query "repository.repositoryUri" --output text`.
+      - >-
+        Añade una política que conserve solo las 10 imágenes más recientes:
+        `aws ecr put-lifecycle-policy --repository-name lab/api --lifecycle-policy-text '{"rules":[{"rulePriority":1,"description":"conservar 10","selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":10},"action":{"type":"expire"}}]}' --query repositoryName --output text`.
+      - >-
+        Lee la configuración como en una auditoría:
+        `aws ecr describe-repositories --repository-names lab/api --query "repositories[0].[imageTagMutability,imageScanningConfiguration.scanOnPush]" --output text`.
+      - >-
+        Pide el token de acceso, que dura 12 horas y sustituye a cualquier contraseña guardada:
+        `aws ecr get-login-password | wc -c`.
+      - >-
+        Comprueba que el registro responde a la API de Docker con ese token. Debe devolver 200:
+        `REG=$(aws ecr describe-repositories --repository-names lab/api --query "repositories[0].repositoryUri" --output text | cut -d/ -f1)` y
+        `curl -s --cacert "$AWS_CA_BUNDLE" -o /dev/null -w "%{http_code}\n" -H "Authorization: Basic $(aws ecr get-authorization-token --query 'authorizationData[0].authorizationToken' --output text)" "https://$REG/v2/"`.
+      - >-
+        Sin token debe devolver 401:
+        `curl -s --cacert "$AWS_CA_BUNDLE" -o /dev/null -w "%{http_code}\n" "https://$REG/v2/"`.
+
+m08-l01:
+  nivel: "parcial"
+  nota: "El emulador permite pruebas de integración contra S3, SQS y Parameter Store dentro del pipeline, sin cuenta ni llaves. No sustituye a las pruebas contra AWS antes de producción."
+  lab:
+    title: "Un job de integración que levanta el emulador"
+    time: "30 min"
+    intro: "Añade a tu proyecto guía un job que prueba el código que habla con AWS. El ejemplo completo está en `labs/emulador/ejemplos/ci-integracion.yml`."
+    steps:
+      - >-
+        Copia `labs/emulador/ejemplos/ci-integracion.yml` a `.github/workflows/` de tu proyecto y léelo: construye la imagen del emulador, lo arranca sin telemetría y exporta las variables de entorno.
+      - >-
+        Antes de subirlo, reproduce en tu equipo lo que hará el job. Crea los recursos que tus pruebas esperan:
+        `aws s3 mb s3://ci-archivos`,
+        `aws sqs create-queue --queue-name ci-trabajos --query QueueUrl --output text` y
+        `aws ssm put-parameter --name /ci/API_BASE_URL --type String --value http://localhost:3000`.
+      - >-
+        Comprueba el recorrido que hace tu código: subir, encolar y leer configuración.
+        `echo prueba | aws s3 cp - s3://ci-archivos/entrada.txt`,
+        `aws sqs send-message --queue-url $(aws sqs get-queue-url --queue-name ci-trabajos --query QueueUrl --output text) --message-body '{"archivo":"entrada.txt"}' --query MessageId --output text` y
+        `aws ssm get-parameter --name /ci/API_BASE_URL --query Parameter.Value --output text`.
+      - >-
+        En tu código, no escribas el endpoint: el SDK de AWS lee `AWS_ENDPOINT_URL` del entorno. Así el mismo código corre contra el emulador en CI y contra AWS en producción.
+      - >-
+        Abre un pull request y comprueba que el job pasa. Después márcalo como check obligatorio de la rama principal.
+
+m08-l02:
+  nivel: "no"
+  nota: "OIDC es la relación de confianza entre GitHub y una cuenta real de AWS. No se midió contra el emulador y no tendría sentido como práctica de seguridad."
+
+m08-l03:
+  nivel: "no"
+  nota: "Desplegar el backend exige una máquina que ejecute Docker. La instancia del emulador no lo hace."
+
+m08-l04:
+  nivel: "parcial"
+  nota: "La sincronización a S3 y la invalidación de CloudFront funcionan igual. El paso que falta es el real: GitHub Actions autenticándose en tu cuenta con OIDC."
+  lab:
+    title: "El despliegue de una SPA, paso a paso y en local"
+    time: "15 min"
+    intro: "Son los mismos comandos que ejecutará tu workflow. Hazlos a mano una vez para entender cada flag."
+    steps:
+      - >-
+        Simula la salida del build:
+        `mkdir -p /tmp/lab-deploy/dist/assets && cd /tmp/lab-deploy`,
+        `echo '<script src="/assets/app-7c2e.js"></script>' > dist/index.html` y
+        `echo 'console.log(1)' > dist/assets/app-7c2e.js`.
+      - >-
+        Crea el destino:
+        `aws s3 mb s3://lab-deploy-web`.
+      - >-
+        Primer paso del despliegue: todo menos el `index.html`, con caché larga.
+        `aws s3 sync dist s3://lab-deploy-web --delete --exclude index.html --cache-control "public,max-age=31536000,immutable"`.
+      - >-
+        Segundo paso: el `index.html` al final y sin caché, para que nunca apunte a archivos que aún no existen.
+        `aws s3 cp dist/index.html s3://lab-deploy-web/index.html --cache-control "no-cache"`.
+      - >-
+        Verifica las cabeceras de cada tipo de archivo:
+        `aws s3api head-object --bucket lab-deploy-web --key assets/app-7c2e.js --query CacheControl --output text` y
+        `aws s3api head-object --bucket lab-deploy-web --key index.html --query CacheControl --output text`.
+      - >-
+        Simula un segundo build con otro hash y comprueba que `--delete` retira el archivo viejo:
+        `rm dist/assets/app-7c2e.js && echo 'console.log(2)' > dist/assets/app-9d41.js`,
+        `aws s3 sync dist s3://lab-deploy-web --delete --exclude index.html --cache-control "public,max-age=31536000,immutable"` y
+        `aws s3 ls s3://lab-deploy-web/assets/`.
+
+m08-l05:
+  nivel: "no"
+  nota: "Aprobaciones, entornos y rollback dependen de GitHub Environments y de un despliegue real."
+
+m09-l01:
+  nivel: "parcial"
+  nota: "Terraform aplica contra el emulador red, security groups, IAM, parámetros e instancias. No crees `aws_s3_bucket`: el provider llama a S3 Control, que no llega al emulador, y se queda reintentando."
+  lab:
+    title: "Tu primera infraestructura reproducible, sin gastar"
+    time: "25 min"
+    intro: "Usa la configuración de `labs/emulador/ejemplos/terraform`. Necesitas Terraform 1.10 o superior."
+    steps:
+      - >-
+        Entra al ejemplo e inicializa:
+        `cd labs/emulador/ejemplos/terraform` y
+        `terraform init -input=false`.
+      - >-
+        Lee el plan antes de aplicar. Cuenta cuántos recursos va a crear y de qué tipo:
+        `terraform plan -input=false -var emulador=true`.
+      - >-
+        Aplica:
+        `terraform apply -auto-approve -input=false -var emulador=true`.
+      - >-
+        Comprueba con la CLI que lo creado existe de verdad en el emulador:
+        `aws ec2 describe-instances --filters Name=tag:ManagedBy,Values=terraform --query "Reservations[].Instances[].[InstanceId,InstanceType,MetadataOptions.HttpTokens]" --output table`.
+      - >-
+        Vuelve a planificar. Un plan sin cambios es la señal de que el código describe la realidad:
+        `terraform plan -detailed-exitcode -input=false -var emulador=true`.
+      - >-
+        Destruye todo. Es la costumbre que te ahorra dinero en la cuenta real:
+        `terraform destroy -auto-approve -input=false -var emulador=true`.
+
+m09-l02:
+  nivel: "parcial"
+  nota: "El backend de S3 con bloqueo nativo funciona contra el emulador si usas direcciones por ruta. El bucket del state se crea con la CLI, no con Terraform."
+  lab:
+    title: "State remoto y drift, en local"
+    time: "25 min"
+    steps:
+      - >-
+        Crea el bucket del state con versiones, fuera de Terraform:
+        `aws s3 mb s3://lab-tfstate` y
+        `aws s3api put-bucket-versioning --bucket lab-tfstate --versioning-configuration Status=Enabled`.
+      - >-
+        Entra al ejemplo y activa el backend remoto que viene preparado:
+        `cd labs/emulador/ejemplos/terraform` y
+        `cp backend.tf.ejemplo backend.tf`.
+      - >-
+        Inicializa contra el backend y aplica:
+        `terraform init -input=false -reconfigure` y
+        `terraform apply -auto-approve -input=false -var emulador=true`.
+      - >-
+        Comprueba que el state ya no está en tu disco, sino en el bucket:
+        `aws s3 ls s3://lab-tfstate/lab/`.
+      - >-
+        Provoca drift cambiando una etiqueta a mano, como haría alguien desde la consola:
+        `aws ec2 create-tags --resources $(terraform output -raw instance_id) --tags Key=Environment,Value=cambiado-a-mano`.
+      - >-
+        Detecta el drift. El plan debe proponer devolver la etiqueta a su valor:
+        `terraform plan -input=false -var emulador=true`.
+      - >-
+        Limpia:
+        `terraform destroy -auto-approve -input=false -var emulador=true` y
+        `rm -rf backend.tf .terraform`.
+
+m09-l03:
+  nivel: "parcial"
+  nota: "Variables, validaciones, outputs y módulos locales funcionan igual contra el emulador. Los módulos del registry que crean buckets de S3 se cuelgan por el límite de S3 Control."
+  lab:
+    title: "Variables y validaciones contra el emulador"
+    time: "15 min"
+    steps:
+      - >-
+        Entra al ejemplo:
+        `cd labs/emulador/ejemplos/terraform` y `terraform init -input=false`.
+      - >-
+        Pasa un nombre de proyecto que no cumple la validación. El plan debe fallar antes de llamar a ninguna API:
+        `terraform plan -input=false -var emulador=true -var project=ACME_Producción`
+      - >-
+        Pasa uno válido y observa cómo cambia el nombre de cada recurso en el plan:
+        `terraform plan -input=false -var emulador=true -var project=tienda`.
+      - >-
+        Aplica con ese nombre y lee los outputs:
+        `terraform apply -auto-approve -input=false -var emulador=true -var project=tienda` y
+        `terraform output`.
+      - >-
+        Destruye con las mismas variables:
+        `terraform destroy -auto-approve -input=false -var emulador=true -var project=tienda`.
+
+m09-l04:
+  nivel: "parcial"
+  nota: "Puedes aplicar dos entornos con nombres distintos contra el mismo emulador. El emulador es una sola cuenta: la separación real entre staging y producción por cuentas no se puede practicar."
+  lab:
+    title: "Dos entornos con el mismo código"
+    time: "15 min"
+    steps:
+      - >-
+        Aplica el entorno de staging con su propio archivo de state:
+        `cd labs/emulador/ejemplos/terraform`, `terraform init -input=false` y
+        `terraform apply -auto-approve -input=false -var emulador=true -var project=acme-staging -state=staging.tfstate`.
+      - >-
+        Aplica el de producción con otro state:
+        `terraform apply -auto-approve -input=false -var emulador=true -var project=acme-prod -state=prod.tfstate`.
+      - >-
+        Comprueba que conviven sin pisarse:
+        `aws ec2 describe-instances --filters Name=instance-state-name,Values=running --query "Reservations[].Instances[].Tags[?Key=='Name'].Value[]" --output text`.
+      - >-
+        Destruye solo staging y confirma que producción sigue viva:
+        `terraform destroy -auto-approve -input=false -var emulador=true -var project=acme-staging -state=staging.tfstate` y
+        `aws iam get-role --role-name acme-prod-api --query Role.RoleName --output text`.
+      - >-
+        Destruye producción:
+        `terraform destroy -auto-approve -input=false -var emulador=true -var project=acme-prod -state=prod.tfstate`.
+
+m09-l05:
+  nivel: "parcial"
+  nota: "El plan en cada pull request puede correr contra el emulador, sin rol ni cuenta. El `apply` con aprobación y el rol OIDC de solo lectura se practican contra la cuenta real."
+  lab:
+    title: "Formato, validación y plan como los correrá el pipeline"
+    time: "10 min"
+    steps:
+      - >-
+        Entra al ejemplo y ejecuta las dos comprobaciones que no necesitan credenciales:
+        `cd labs/emulador/ejemplos/terraform`,
+        `terraform fmt -check -recursive` y
+        `terraform init -input=false -backend=false`.
+      - >-
+        Valida la sintaxis y los tipos:
+        `terraform validate`.
+      - >-
+        Genera el plan en un archivo, que es lo que se revisa en el pull request y lo único que debería aplicarse después:
+        `terraform init -input=false` y
+        `terraform plan -input=false -var emulador=true -out=plan.tfplan`.
+      - >-
+        Convierte el plan a JSON y cuenta las acciones, como haría un comentario automático en el pull request:
+        `terraform show -json plan.tfplan | python3 -c "import json,sys; from collections import Counter; print(Counter(a for r in json.load(sys.stdin)['resource_changes'] for a in r['change']['actions']))"`.
+
+m10-l01:
+  nivel: "parcial"
+  nota: "Grupos de logs, retención, filtros y Logs Insights funcionan. Lo que no hay es el envío desde un contenedor en un servidor: aquí los eventos los publicas tú."
+  lab:
+    title: "Logs con retención y consultas"
+    time: "20 min"
+    steps:
+      - >-
+        Crea el grupo con retención desde el primer minuto, porque sin ella los logs se guardan y se cobran para siempre:
+        `aws logs create-log-group --log-group-name /lab/prod/api` y
+        `aws logs put-retention-policy --log-group-name /lab/prod/api --retention-in-days 30`.
+      - >-
+        Publica tres eventos en JSON, como los escribe pino:
+        `aws logs create-log-stream --log-group-name /lab/prod/api --log-stream-name api-1` y
+        `aws logs put-log-events --log-group-name /lab/prod/api --log-stream-name api-1 --log-events '[{"timestamp":'$(date +%s000)',"message":"{\"level\":30,\"msg\":\"pedido creado\",\"reqId\":\"a1\"}"},{"timestamp":'$(date +%s000)',"message":"{\"level\":50,\"msg\":\"pago rechazado\",\"reqId\":\"a2\"}"},{"timestamp":'$(date +%s000)',"message":"{\"level\":50,\"msg\":\"tiempo agotado\",\"reqId\":\"a3\"}"}]' --query nextSequenceToken --output text`.
+      - >-
+        Filtra solo los errores con un patrón sobre el JSON:
+        `aws logs filter-log-events --log-group-name /lab/prod/api --filter-pattern '{ $.level = 50 }' --query "events[].message" --output text`.
+      - >-
+        Lanza una consulta de Logs Insights y lee el resultado:
+        `Q=$(aws logs start-query --log-group-name /lab/prod/api --start-time $(($(date +%s)-3600)) --end-time $(($(date +%s)+60)) --query-string 'fields @timestamp, msg, reqId | filter level >= 50 | sort @timestamp desc' --query queryId --output text)`, `sleep 3` y
+        `aws logs get-query-results --query-id $Q --query "[status,length(results)]" --output text`.
+      - >-
+        Audita la retención de todos los grupos. Uno sin número es un hallazgo de costo:
+        `aws logs describe-log-groups --query "logGroups[].[logGroupName,retentionInDays]" --output table`.
+
+m10-l02:
+  nivel: "completo"
+  nota: "Las alarmas evalúan las métricas que publicas y cambian de estado. Las métricas automáticas de EC2 o RDS no existen aquí: en la cuenta, la alarma lee el recurso real."
+  lab:
+    title: "Una alarma que dispara"
+    time: "20 min"
+    steps:
+      - >-
+        Crea el canal de aviso y suscribe un correo:
+        `TEMA=$(aws sns create-topic --name lab-alertas --query TopicArn --output text)` y
+        `aws sns subscribe --topic-arn $TEMA --protocol email --notification-endpoint ops@ejemplo.com --query SubscriptionArn --output text`.
+      - >-
+        Crea una alarma sobre una métrica propia: errores 5xx por minuto.
+        `aws cloudwatch put-metric-alarm --alarm-name lab-errores-5xx --namespace Acme/API --metric-name Errores5xx --statistic Sum --period 60 --evaluation-periods 1 --threshold 5 --comparison-operator GreaterThanOrEqualToThreshold --treat-missing-data notBreaching --alarm-actions $TEMA`.
+      - >-
+        Mira su estado inicial:
+        `aws cloudwatch describe-alarms --alarm-names lab-errores-5xx --query "MetricAlarms[0].StateValue" --output text`.
+      - >-
+        Publica una ráfaga de errores:
+        `aws cloudwatch put-metric-data --namespace Acme/API --metric-name Errores5xx --value 12`.
+      - >-
+        Espera a que la alarma evalúe y vuelve a mirar. Debe estar en `ALARM`:
+        `sleep 30` y
+        `aws cloudwatch describe-alarms --alarm-names lab-errores-5xx --query "MetricAlarms[0].[StateValue,StateReason]" --output text`.
+      - >-
+        Lee el historial, que es lo que revisas en un postmortem:
+        `aws cloudwatch describe-alarm-history --alarm-name lab-errores-5xx --history-item-type StateUpdate --query "AlarmHistoryItems[].HistorySummary" --output text`.
+      - >-
+        Prueba el canal sin esperar a un incidente, forzando el estado:
+        `aws cloudwatch set-alarm-state --alarm-name lab-errores-5xx --state-value OK --state-reason "prueba del canal"`.
+
+m10-l03:
+  nivel: "no"
+  nota: "El monitoreo externo vigila un servicio publicado en internet. Nada de lo que corre en el emulador es alcanzable desde fuera de tu equipo."
+
+m10-l05:
+  nivel: "no"
+  nota: "No hay factura ni Cost Explorer en el emulador. Sí puedes practicar la búsqueda de recursos huérfanos con la cuenta sembrada del módulo 16."
+
+m11-l02:
+  nivel: "completo"
+  nota: "Quitar `AdministratorAccess` y comprobar que la carga sigue funcionando se puede ensayar entero. La generación de políticas a partir de CloudTrail que ofrece Access Analyzer no se midió."
+  lab:
+    title: "De administrador a lo justo, sin romper nada"
+    time: "30 min"
+    steps:
+      - >-
+        Crea los recursos que usa la carga de trabajo:
+        `aws s3 mb s3://lab-carga`,
+        `echo dato | aws s3 cp - s3://lab-carga/entrada/a.txt` y
+        `aws ssm put-parameter --name /lab-carga/prod/API_KEY --type SecureString --value secreto123`.
+      - >-
+        Crea el rol de la carga con el error de partida, `AdministratorAccess`:
+        `aws iam create-role --role-name lab-carga --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":"arn:aws:iam::000000000000:root"},"Action":"sts:AssumeRole"}]}'` y
+        `aws iam attach-role-policy --role-name lab-carga --policy-arn arn:aws:iam::aws:policy/AdministratorAccess`.
+      - >-
+        Encuéntralo como lo haría un auditor:
+        `aws iam list-entities-for-policy --policy-arn arn:aws:iam::aws:policy/AdministratorAccess --query "PolicyRoles[].RoleName" --output text`.
+      - >-
+        Define un atajo que ejecuta comandos con el rol asumido:
+        `como_rol() { local c; c=$(aws sts assume-role --role-arn arn:aws:iam::000000000000:role/lab-carga --role-session-name prueba --query "Credentials.[AccessKeyId,SecretAccessKey,SessionToken]" --output text); env AWS_ACCESS_KEY_ID=$(echo "$c" | cut -f1) AWS_SECRET_ACCESS_KEY=$(echo "$c" | cut -f2) AWS_SESSION_TOKEN=$(echo "$c" | cut -f3) AWS_SHARED_CREDENTIALS_FILE=/dev/null "$@"; }`.
+      - >-
+        Comprueba el riesgo: con ese rol, la carga puede crear usuarios.
+        `como_rol aws iam create-user --user-name puerta-trasera --query User.UserName --output text`.
+      - >-
+        Sustituye el permiso por una política que cubre solo lo que la carga hace:
+        `aws iam detach-role-policy --role-name lab-carga --policy-arn arn:aws:iam::aws:policy/AdministratorAccess` y
+        `aws iam put-role-policy --role-name lab-carga --policy-name minima --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:GetObject","s3:PutObject"],"Resource":"arn:aws:s3:::lab-carga/entrada/*"},{"Effect":"Allow","Action":"ssm:GetParameter","Resource":"arn:aws:ssm:us-east-1:000000000000:parameter/lab-carga/prod/*"}]}'`.
+      - >-
+        Verifica que lo necesario sigue funcionando:
+        `como_rol aws s3 cp s3://lab-carga/entrada/a.txt -` y
+        `como_rol aws ssm get-parameter --name /lab-carga/prod/API_KEY --with-decryption --query Parameter.Value --output text`.
+      - >-
+        Y que lo peligroso debe fallar:
+        `como_rol aws iam create-user --user-name otra-puerta`
+      - >-
+        Limpia el usuario que se creó durante la prueba:
+        `aws iam delete-user --user-name puerta-trasera`.
+
+m11-l03:
+  nivel: "completo"
+  nota: "Parameter Store y Secrets Manager se comportan igual, incluido el acceso por ruta. El costo de Secrets Manager y la rotación automática con Lambda se ven en la cuenta real."
+  lab:
+    title: "Tu .env, en Parameter Store"
+    time: "25 min"
+    steps:
+      - >-
+        Parte de un `.env` de ejemplo:
+        `mkdir -p /tmp/lab-env && cd /tmp/lab-env` y
+        `printf 'DATABASE_URL=postgres://acme:clave@db:5432/acme\nSESSION_SECRET=abc123def456\nLOG_LEVEL=info\n' > .env`.
+      - >-
+        Sube cada variable bajo una ruta por proyecto y entorno. Los secretos como `SecureString`, la configuración como `String`:
+        `aws ssm put-parameter --name /lab-acme/prod/DATABASE_URL --type SecureString --value 'postgres://acme:clave@db:5432/acme'`,
+        `aws ssm put-parameter --name /lab-acme/prod/SESSION_SECRET --type SecureString --value abc123def456` y
+        `aws ssm put-parameter --name /lab-acme/prod/LOG_LEVEL --type String --value info`.
+      - >-
+        Comprueba que sin `--with-decryption` el valor no se ve:
+        `aws ssm get-parameter --name /lab-acme/prod/SESSION_SECRET --query Parameter.Value --output text`.
+      - >-
+        Reconstruye el archivo de entorno al arrancar, que es lo que hará tu servidor:
+        `aws ssm get-parameters-by-path --path /lab-acme/prod --with-decryption --query "Parameters[].[Name,Value]" --output text | sed 's|^/lab-acme/prod/||' | tr '\t' '=' > arranque.env` y `cat arranque.env`.
+      - >-
+        Crea un rol que solo puede leer la ruta de producción y un secreto de staging para la prueba:
+        `aws ssm put-parameter --name /lab-acme/staging/SESSION_SECRET --type SecureString --value otro`,
+        `aws iam create-role --role-name lab-acme-api --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":"arn:aws:iam::000000000000:root"},"Action":"sts:AssumeRole"}]}'` y
+        `aws iam put-role-policy --role-name lab-acme-api --policy-name parametros --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"ssm:GetParameter","Resource":"arn:aws:ssm:us-east-1:000000000000:parameter/lab-acme/prod/*"}]}'`.
+      - >-
+        Asume el rol y define el atajo:
+        `C=$(aws sts assume-role --role-arn arn:aws:iam::000000000000:role/lab-acme-api --role-session-name api --query "Credentials.[AccessKeyId,SecretAccessKey,SessionToken]" --output text)` y
+        `como_api() { env AWS_ACCESS_KEY_ID=$(echo "$C" | cut -f1) AWS_SECRET_ACCESS_KEY=$(echo "$C" | cut -f2) AWS_SESSION_TOKEN=$(echo "$C" | cut -f3) AWS_SHARED_CREDENTIALS_FILE=/dev/null "$@"; }`.
+      - >-
+        La API lee su secreto de producción:
+        `como_api aws ssm get-parameter --name /lab-acme/prod/SESSION_SECRET --with-decryption --query Parameter.Value --output text`.
+      - >-
+        Leer el de staging debe fallar:
+        `como_api aws ssm get-parameter --name /lab-acme/staging/SESSION_SECRET --with-decryption`
+      - >-
+        Rota un secreto y comprueba que queda historial:
+        `aws ssm put-parameter --name /lab-acme/prod/SESSION_SECRET --type SecureString --value nuevo789 --overwrite --query Version --output text` y
+        `aws ssm get-parameter-history --name /lab-acme/prod/SESSION_SECRET --query "length(Parameters)"`.
+
+m11-l04:
+  nivel: "parcial"
+  nota: "KMS cifra y descifra, y el cifrado por defecto y la política de TLS del bucket se configuran. La guía de AWS avisa de que el emulador no evalúa las políticas de llave de KMS."
+  lab:
+    title: "Cifrado en reposo y en tránsito, configurado"
+    time: "20 min"
+    steps:
+      - >-
+        Crea una llave administrada por ti, con alias y rotación anual:
+        `LLAVE=$(aws kms create-key --description "lab acme" --query KeyMetadata.KeyId --output text)`,
+        `aws kms create-alias --alias-name alias/lab-acme --target-key-id $LLAVE` y
+        `aws kms enable-key-rotation --key-id $LLAVE`.
+      - >-
+        Cifra y descifra un valor para ver el recorrido completo:
+        `CIFRADO=$(aws kms encrypt --key-id alias/lab-acme --plaintext $(echo -n "dato sensible" | base64) --query CiphertextBlob --output text)` y
+        `aws kms decrypt --ciphertext-blob $CIFRADO --query Plaintext --output text | base64 -d`.
+      - >-
+        Crea un bucket con cifrado por defecto usando esa llave:
+        `aws s3 mb s3://lab-cifrado` y
+        `aws s3api put-bucket-encryption --bucket lab-cifrado --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"aws:kms","KMSMasterKeyID":"alias/lab-acme"},"BucketKeyEnabled":true}]}'`.
+      - >-
+        Sube un objeto y comprueba con qué se cifró:
+        `echo contenido | aws s3 cp - s3://lab-cifrado/a.txt` y
+        `aws s3api head-object --bucket lab-cifrado --key a.txt --query ServerSideEncryption --output text`.
+      - >-
+        Añade la política que rechaza cualquier petición sin TLS:
+        `aws s3api put-bucket-policy --bucket lab-cifrado --policy '{"Version":"2012-10-17","Statement":[{"Sid":"SoloTLS","Effect":"Deny","Principal":"*","Action":"s3:*","Resource":["arn:aws:s3:::lab-cifrado","arn:aws:s3:::lab-cifrado/*"],"Condition":{"Bool":{"aws:SecureTransport":"false"}}}]}'`.
+      - >-
+        Audita el estado de rotación de la llave:
+        `aws kms get-key-rotation-status --key-id $LLAVE --query KeyRotationEnabled --output text`.
+
+m11-l05:
+  nivel: "parcial"
+  nota: "El trail se configura y registra tus llamadas, y GuardDuty y Security Hub se activan. Ninguno genera hallazgos: no hay actividad real que analizar."
+  lab:
+    title: "Un trail que registra lo que haces"
+    time: "20 min"
+    steps:
+      - >-
+        Crea el bucket del trail. Sin la política correcta, CloudTrail lo rechaza. Compruébalo: este comando debe fallar.
+        `aws s3 mb s3://lab-trail && aws cloudtrail create-trail --name lab-mal --s3-bucket-name lab-trail`
+      - >-
+        Añade la política que CloudTrail exige:
+        `aws s3api put-bucket-policy --bucket lab-trail --policy '{"Version":"2012-10-17","Statement":[{"Sid":"AclCheck","Effect":"Allow","Principal":{"Service":"cloudtrail.amazonaws.com"},"Action":"s3:GetBucketAcl","Resource":"arn:aws:s3:::lab-trail"},{"Sid":"Write","Effect":"Allow","Principal":{"Service":"cloudtrail.amazonaws.com"},"Action":"s3:PutObject","Resource":"arn:aws:s3:::lab-trail/AWSLogs/000000000000/*","Condition":{"StringEquals":{"s3:x-amz-acl":"bucket-owner-full-control"}}}]}'`.
+      - >-
+        Crea el trail multi-región con validación de archivos y actívalo:
+        `aws cloudtrail create-trail --name lab --s3-bucket-name lab-trail --is-multi-region-trail --enable-log-file-validation --query Name --output text` y
+        `aws cloudtrail start-logging --name lab`.
+      - >-
+        Haz algo que merezca quedar registrado:
+        `aws iam create-user --user-name lab-sospechoso --query User.UserName --output text`.
+      - >-
+        Busca quién creó ese usuario:
+        `aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=CreateUser --max-results 5 --query "Events[].[EventTime,Username,EventName]" --output table`.
+      - >-
+        Activa GuardDuty y comprueba el estado del trail como en una auditoría:
+        `aws guardduty create-detector --enable --query DetectorId --output text` y
+        `aws cloudtrail get-trail-status --name lab --query IsLogging --output text`.
+
+m11-l06:
+  nivel: "parcial"
+  nota: "Las consultas que reducen la superficie devuelven lo mismo que en AWS. Block Public Access a nivel de cuenta no se puede consultar (S3 Control no llega al emulador) y Patch Manager e Inspector no se midieron."
+  lab:
+    title: "Mapa de superficie de una cuenta descuidada"
+    time: "25 min"
+    intro: "Trabaja sobre la cuenta sembrada del kit. Si ya la corregiste, reinicia el emulador para empezar de cero."
+    steps:
+      - >-
+        Siembra la cuenta de ejemplo:
+        `bash labs/emulador/sembrar-cuenta-vulnerable.sh`.
+      - >-
+        Puertos de administración y de base de datos abiertos al mundo:
+        `aws ec2 describe-security-groups --filters Name=ip-permission.cidr,Values=0.0.0.0/0 --query "SecurityGroups[].[GroupName,IpPermissions[].FromPort|join(',',map(&to_string(@),@))]" --output table`.
+      - >-
+        Bases de datos alcanzables desde internet:
+        `aws rds describe-db-instances --query "DBInstances[?PubliclyAccessible].[DBInstanceIdentifier,Endpoint.Port,StorageEncrypted]" --output table`.
+      - >-
+        Instancias que todavía aceptan IMDSv1:
+        `aws ec2 describe-instances --query "Reservations[].Instances[] | [?MetadataOptions.HttpTokens!='required'].[InstanceId,MetadataOptions.HttpTokens]" --output table`.
+      - >-
+        Buckets sin bloqueo de acceso público. En la cuenta sembrada este comando debe fallar: el bucket no tiene ninguna configuración de bloqueo.
+        `aws s3api get-public-access-block --bucket tienda-archivos-000000000000`
+      - >-
+        Roles de instancia con permisos de administrador:
+        `aws iam list-entities-for-policy --policy-arn arn:aws:iam::aws:policy/AdministratorAccess --query "[PolicyUsers[].UserName,PolicyRoles[].RoleName]" --output text`.
+      - >-
+        Ordena lo encontrado por severidad en tu bitácora y corrige a mano los dos más graves. Comprueba tu avance con
+        `bash labs/emulador/comprobar-cuenta.sh`.
+
+m13-l02:
+  nivel: "completo"
+  nota: "Los comandos de contención se pueden ensayar las veces que haga falta. La instancia no es una máquina real: el análisis forense del disco y la memoria no se practica aquí."
+  lab:
+    title: "Simulacro de llave filtrada, contra reloj"
+    time: "25 min"
+    intro: "Cronometra desde el paso 3. Tu objetivo es contener en menos de cinco minutos."
+    steps:
+      - >-
+        Prepara la víctima: un usuario de despliegue con permisos y una llave.
+        `aws iam create-user --user-name lab-deploy-bot`,
+        `aws iam attach-user-policy --user-name lab-deploy-bot --policy-arn arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess` y
+        `LLAVE=$(aws iam create-access-key --user-name lab-deploy-bot --query "AccessKey.[AccessKeyId,SecretAccessKey]" --output text)`.
+      - >-
+        Simula al atacante usando la llave filtrada:
+        `atacante() { env AWS_ACCESS_KEY_ID=$(echo "$LLAVE" | cut -f1) AWS_SECRET_ACCESS_KEY=$(echo "$LLAVE" | cut -f2) AWS_SHARED_CREDENTIALS_FILE=/dev/null "$@"; }` y
+        `atacante aws s3 ls`.
+      - >-
+        Empieza el reloj. Primero identifica de quién es la llave y cuándo se usó:
+        `ID=$(echo "$LLAVE" | cut -f1)` y
+        `aws iam get-access-key-last-used --access-key-id $ID --query "[UserName,AccessKeyLastUsed.ServiceName]" --output text`.
+      - >-
+        Contén: desactiva la llave. No la borres todavía, es evidencia.
+        `aws iam update-access-key --user-name lab-deploy-bot --access-key-id $ID --status Inactive`.
+      - >-
+        Añade un deny total al usuario, por si existen otras credenciales suyas:
+        `aws iam put-user-policy --user-name lab-deploy-bot --policy-name cuarentena --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Deny","Action":"*","Resource":"*"}]}'`.
+      - >-
+        Comprueba la contención. El atacante debe fallar:
+        `atacante aws s3 ls`
+      - >-
+        Reconstruye qué hizo con esa llave:
+        `aws cloudtrail lookup-events --lookup-attributes AttributeKey=AccessKeyId,AttributeValue=$ID --max-results 20 --query "Events[].[EventTime,EventName]" --output table`.
+      - >-
+        Segunda parte: una instancia comprometida. Créala y prepara un security group de cuarentena sin ninguna regla.
+        `VPC=$(aws ec2 create-vpc --cidr-block 10.25.0.0/16 --query Vpc.VpcId --output text)`,
+        `SUB=$(aws ec2 create-subnet --vpc-id $VPC --cidr-block 10.25.1.0/24 --query Subnet.SubnetId --output text)`,
+        `AMI=$(aws ec2 describe-images --owners amazon --filters "Name=name,Values=al2023-ami-2023*-arm64" --query "Images[0].ImageId" --output text)`,
+        `INST=$(aws ec2 run-instances --image-id $AMI --instance-type t4g.micro --subnet-id $SUB --query "Instances[0].InstanceId" --output text)`,
+        `CUAR=$(aws ec2 create-security-group --group-name lab-cuarentena --description "Sin reglas" --vpc-id $VPC --query GroupId --output text)` y
+        `aws ec2 revoke-security-group-egress --group-id $CUAR --protocol -1 --cidr 0.0.0.0/0`.
+      - >-
+        Aísla la instancia y preserva el disco antes de tocar nada más:
+        `aws ec2 modify-instance-attribute --instance-id $INST --groups $CUAR` y
+        `aws ec2 create-snapshot --volume-id $(aws ec2 describe-instances --instance-ids $INST --query "Reservations[0].Instances[0].BlockDeviceMappings[0].Ebs.VolumeId" --output text) --description "evidencia incidente lab" --query SnapshotId --output text`.
+      - >-
+        Para el reloj y anota el tiempo. Repite el simulacro mañana e intenta bajarlo.
+
+m13-l03:
+  nivel: "parcial"
+  nota: "El game day de restauración de snapshot es real y repetible. La caída de una instancia con servicio y los tiempos de una base de producción solo se miden en la cuenta."
+  lab:
+    title: "Game day: restauración a ciegas"
+    time: "20 min"
+    intro: "Necesitas `psql`. Hazlo sin mirar la lección y anota cada duda: esas dudas son tu runbook."
+    steps:
+      - >-
+        Prepara el escenario:
+        `aws rds create-db-instance --db-instance-identifier lab-gameday --db-instance-class db.t4g.micro --engine postgres --master-username acme --master-user-password 'Cambiar123456' --allocated-storage 20 --backup-retention-period 7 --query DBInstance.DBInstanceStatus --output text`,
+        `aws rds wait db-instance-available --db-instance-identifier lab-gameday`,
+        `P=$(aws rds describe-db-instances --db-instance-identifier lab-gameday --query "DBInstances[0].Endpoint.Port" --output text)` y
+        `PGPASSWORD='Cambiar123456' psql "host=127.0.0.1 port=$P user=acme dbname=postgres" -c "create table clientes(id int primary key, nombre text); insert into clientes values (1,'Ana'),(2,'Luis')"`.
+      - >-
+        Toma el snapshot que haría el respaldo nocturno:
+        `aws rds create-db-snapshot --db-instance-identifier lab-gameday --db-snapshot-identifier lab-nocturno --query DBSnapshot.Status --output text` y
+        `aws rds wait db-snapshot-available --db-snapshot-identifier lab-nocturno`.
+      - >-
+        Empieza el reloj. Una migración mala borra la tabla:
+        `INICIO=$(date +%s)` y
+        `PGPASSWORD='Cambiar123456' psql "host=127.0.0.1 port=$P user=acme dbname=postgres" -c "drop table clientes"`.
+      - >-
+        Antes de restaurar, averigua qué respaldos tienes:
+        `aws rds describe-db-snapshots --db-instance-identifier lab-gameday --query "DBSnapshots[].[DBSnapshotIdentifier,SnapshotCreateTime,Status]" --output table`.
+      - >-
+        Restaura en una instancia nueva:
+        `aws rds restore-db-instance-from-db-snapshot --db-instance-identifier lab-gameday-r --db-snapshot-identifier lab-nocturno --query DBInstance.DBInstanceStatus --output text` y
+        `aws rds wait db-instance-available --db-instance-identifier lab-gameday-r`.
+      - >-
+        Valida los datos y para el reloj:
+        `PR=$(aws rds describe-db-instances --db-instance-identifier lab-gameday-r --query "DBInstances[0].Endpoint.Port" --output text)`,
+        `PGPASSWORD='Cambiar123456' psql "host=127.0.0.1 port=$PR user=acme dbname=postgres" -At -c "select count(*) from clientes"` y
+        `echo "RTO medido: $(( $(date +%s) - INICIO )) segundos"`.
+      - >-
+        Escribe el resultado en tu bitácora: tiempo, datos perdidos desde el snapshot y lo que no sabías hacer de memoria.
+
+m14-l02:
+  nivel: "completo"
+  nota: "SQS entrega, reintenta y manda a la cola de fallidos como el servicio real. EventBridge Scheduler no se midió: los trabajos programados se prueban en la cuenta."
+  lab:
+    title: "Una cola con reintentos y cola de fallidos"
+    time: "20 min"
+    steps:
+      - >-
+        Crea primero la cola de mensajes fallidos y guarda su ARN:
+        `DLQ=$(aws sqs create-queue --queue-name lab-trabajos-dlq --query QueueUrl --output text)` y
+        `DLQ_ARN=$(aws sqs get-queue-attributes --queue-url $DLQ --attribute-names QueueArn --query Attributes.QueueArn --output text)`.
+      - >-
+        Crea la cola principal: tras dos recepciones sin borrar, el mensaje pasa a la de fallidos.
+        `COLA=$(aws sqs create-queue --queue-name lab-trabajos --attributes '{"VisibilityTimeout":"2","RedrivePolicy":"{\"deadLetterTargetArn\":\"'$DLQ_ARN'\",\"maxReceiveCount\":\"2\"}"}' --query QueueUrl --output text)`.
+      - >-
+        Encola dos trabajos:
+        `aws sqs send-message --queue-url $COLA --message-body '{"trabajo":"enviar-correo","id":1}' --query MessageId --output text` y
+        `aws sqs send-message --queue-url $COLA --message-body '{"trabajo":"generar-pdf","id":2}' --query MessageId --output text`.
+      - >-
+        Procesa uno bien: recibir, trabajar y borrar. Borrar es lo que confirma el éxito.
+        `R=$(aws sqs receive-message --queue-url $COLA --query "Messages[0].ReceiptHandle" --output text)` y
+        `aws sqs delete-message --queue-url $COLA --receipt-handle "$R"`.
+      - >-
+        Simula un worker que falla: recibe el otro mensaje dos veces sin borrarlo, esperando a que venza la visibilidad.
+        `aws sqs receive-message --queue-url $COLA --query "Messages[0].Body" --output text`, `sleep 3`,
+        `aws sqs receive-message --queue-url $COLA --query "Messages[0].Body" --output text` y `sleep 3`.
+      - >-
+        Tercer intento: la cola principal ya no lo entrega.
+        `aws sqs receive-message --queue-url $COLA --wait-time-seconds 1 --query Messages --output text`. Debe imprimir `None`.
+      - >-
+        El mensaje está en la cola de fallidos, esperando a que alguien lo revise:
+        `aws sqs receive-message --queue-url $DLQ --wait-time-seconds 2 --query "Messages[0].Body" --output text`.
+      - >-
+        Mira la métrica que deberías tener con alarma, mensajes en la cola de fallidos:
+        `aws sqs get-queue-attributes --queue-url $DLQ --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible --query Attributes --output text`.
+
+m14-l03:
+  nivel: "no"
+  nota: "AWS advierte que el emulador no está probado para carga. Los límites de tu sistema solo se encuentran contra infraestructura real."
+
+m14-l04:
+  nivel: "no"
+  nota: "El emulador es una sola cuenta y `organizations create-account` no está implementado."
+
+m15-l01:
+  nivel: "no"
+  nota: "Llevar un SaaS a producción es el lab final y exige la cuenta. En desarrollo sí puedes usar el emulador en lugar de MinIO para S3 y para Parameter Store."
+
+m16-l02:
+  nivel: "completo"
+  nota: "El rol de auditoría con `ExternalId` se puede probar entero. Falta la política administrada `SecurityAudit`: aquí se usa `ViewOnlyAccess`, y en la cuenta del cliente, las dos."
+  lab:
+    title: "Tu rol de auditoría, probado antes de pedírselo a un cliente"
+    time: "25 min"
+    intro: "En un cliente real, tú estarías en tu cuenta y el rol en la suya. Aquí todo vive en la misma cuenta: el consultor es un usuario."
+    steps:
+      - >-
+        Crea al consultor y dale solo permiso para asumir el rol de auditoría:
+        `aws iam create-user --user-name lab-consultor`,
+        `aws iam put-user-policy --user-name lab-consultor --policy-name asumir --policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"sts:AssumeRole","Resource":"arn:aws:iam::000000000000:role/lab-auditoria-externa"}]}'` y
+        `LL=$(aws iam create-access-key --user-name lab-consultor --query "AccessKey.[AccessKeyId,SecretAccessKey]" --output text)`.
+      - >-
+        Crea el rol que entregarías al cliente: confía solo en el consultor y exige un `ExternalId`.
+        `aws iam create-role --role-name lab-auditoria-externa --max-session-duration 3600 --assume-role-policy-document '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":"arn:aws:iam::000000000000:user/lab-consultor"},"Action":"sts:AssumeRole","Condition":{"StringEquals":{"sts:ExternalId":"acme-2026-auditoria"}}}]}'` y
+        `aws iam attach-role-policy --role-name lab-auditoria-externa --policy-arn arn:aws:iam::aws:policy/job-function/ViewOnlyAccess`.
+      - >-
+        Prepara datos que un auditor no debería poder leer:
+        `aws s3 mb s3://lab-cliente-datos`,
+        `echo "datos de clientes" | aws s3 cp - s3://lab-cliente-datos/clientes.csv` y
+        `aws ssm put-parameter --name /lab-cliente/prod/DB_PASSWORD --type SecureString --value secreta`.
+      - >-
+        Define el atajo del consultor:
+        `consultor() { env AWS_ACCESS_KEY_ID=$(echo "$LL" | cut -f1) AWS_SECRET_ACCESS_KEY=$(echo "$LL" | cut -f2) AWS_SHARED_CREDENTIALS_FILE=/dev/null "$@"; }`.
+      - >-
+        Asumir el rol sin el `ExternalId` debe fallar:
+        `consultor aws sts assume-role --role-arn arn:aws:iam::000000000000:role/lab-auditoria-externa --role-session-name auditoria`
+      - >-
+        Con el `ExternalId`, obtienes credenciales temporales:
+        `T=$(consultor aws sts assume-role --role-arn arn:aws:iam::000000000000:role/lab-auditoria-externa --role-session-name auditoria --external-id acme-2026-auditoria --query "Credentials.[AccessKeyId,SecretAccessKey,SessionToken]" --output text)` y
+        `auditor() { env AWS_ACCESS_KEY_ID=$(echo "$T" | cut -f1) AWS_SECRET_ACCESS_KEY=$(echo "$T" | cut -f2) AWS_SESSION_TOKEN=$(echo "$T" | cut -f3) AWS_SHARED_CREDENTIALS_FILE=/dev/null "$@"; }`.
+      - >-
+        Primer comando en la cuenta de cualquier cliente, confirmar quién eres:
+        `auditor aws sts get-caller-identity --query Arn --output text`.
+      - >-
+        Puedes ver la configuración:
+        `auditor aws ec2 describe-security-groups --query "length(SecurityGroups)"` y
+        `auditor aws s3api list-buckets --query "length(Buckets)"`.
+      - >-
+        Pero leer los datos del cliente debe fallar:
+        `auditor aws s3 cp s3://lab-cliente-datos/clientes.csv -`
+      - >-
+        Leer un secreto descifrado también debe fallar:
+        `auditor aws ssm get-parameter --name /lab-cliente/prod/DB_PASSWORD --with-decryption`
+      - >-
+        Y cambiar algo debe fallar:
+        `auditor aws s3 rb s3://lab-cliente-datos`
+
+m16-l03:
+  nivel: "parcial"
+  nota: "La cuenta sembrada te deja practicar el método completo sin riesgo. Un resultado del emulador nunca es evidencia para un cliente: sirve para entrenar el ojo y ensayar correcciones."
+  lab:
+    title: "Audita la cuenta de la Tienda Ejemplo"
+    time: "60 min"
+    intro: "La cuenta tiene 17 fallos sembrados en seis dominios. No mires la solución hasta terminar."
+    steps:
+      - >-
+        Reinicia el emulador para partir de una cuenta vacía, carga las variables y siembra:
+        `bash labs/emulador/sembrar-cuenta-vulnerable.sh`.
+      - >-
+        Empieza como en cualquier cliente, confirmando dónde estás:
+        `aws sts get-caller-identity --query "[Account,Arn]" --output text`.
+      - >-
+        Haz el inventario en cinco minutos: instancias, bases, buckets, usuarios.
+        `aws ec2 describe-instances --query "Reservations[].Instances[].[InstanceId,InstanceType,State.Name]" --output table`,
+        `aws rds describe-db-instances --query "DBInstances[].[DBInstanceIdentifier,DBInstanceClass]" --output table`,
+        `aws s3 ls` y
+        `aws iam list-users --query "Users[].UserName" --output text`.
+      - >-
+        Abre el kit de auditoría del curso, empieza una auditoría en blanco y recorre los controles. Los que llevan la etiqueta "emulador" tienen un comando que puedes ejecutar tal cual. Anota la salida como evidencia.
+      - >-
+        Mide tu punto de partida:
+        `bash labs/emulador/comprobar-cuenta.sh`.
+      - >-
+        Elige los tres hallazgos más graves y redáctalos con el formato del módulo: título, severidad, evidencia, impacto para el negocio, recomendación y esfuerzo.
+      - >-
+        Corrige a mano todo lo que puedas y vuelve a medir con `comprobar-cuenta.sh` hasta llegar a 17 de 17.
+      - >-
+        Solo entonces compara tu trabajo con `labs/emulador/corregir-cuenta.sh` y anota qué resolviste de otra forma y por qué.

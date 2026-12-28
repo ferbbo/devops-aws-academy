@@ -7,12 +7,15 @@ servidor de 5 USD hasta alta disponibilidad, y cómo convertir ese conocimiento 
 
 ## Qué incluye
 
-- **78 lecciones en 17 módulos**, organizadas en cinco fases: fundamentos, AWS núcleo, automatización,
+- **79 lecciones en 17 módulos**, organizadas en cinco fases: fundamentos, AWS núcleo, automatización,
   seguridad, y escalado con casos prácticos y consultoría.
 - **Quizzes de escenario** en cada lección, con la explicación de cada respuesta.
 - **Terminal simulada**: ejercicios de `aws`, `docker`, `terraform`, `git` y diagnóstico de Linux que
   validan lo que escribes sin gastar en AWS.
 - **Labs** para tu cuenta real, con costo estimado y pasos de limpieza.
+- **36 labs con versión local**, sin cuenta de AWS, sobre el emulador oficial
+  [AWS Emulator](https://github.com/aws/aws-emulator). Cada lección indica si el emulador la cubre
+  entera, en parte o si exige cuenta real. Todos sus comandos se ejecutan contra el emulador en CI.
 - **Selector de arquitectura**: seis preguntas sobre un proyecto y obtienes la etapa recomendada, sus
   componentes y el costo mensual desglosado.
 - **Kit de auditoría**: 51 controles con severidad y comando de verificación, puntaje por dominio y
@@ -32,6 +35,26 @@ El progreso se guarda en el navegador (`localStorage`). No hay backend, cuentas 
 
 Todo el curso enseña a ubicar un proyecto en la etapa correcta y a subirlo cuando hay una señal
 medible que lo justifique.
+
+## Practicar sin cuenta de AWS
+
+Necesitas Docker y AWS CLI v2.
+
+```bash
+bash labs/emulador/arrancar.sh
+```
+
+```bash
+. labs/emulador/emu-env.sh
+```
+
+El emulador arranca sin telemetría y solo en `127.0.0.1`. Qué cubre y qué no, medido contra los
+comandos y labs del curso: [`docs/emulador/COMPATIBILIDAD.md`](docs/emulador/COMPATIBILIDAD.md).
+El kit completo, con una cuenta sembrada de fallos para practicar auditorías, está en
+[`labs/emulador/`](labs/emulador/README.md).
+
+Lo que funciona en el emulador se confirma después en una cuenta real: AWS advierte que no debe
+usarse para probar seguridad.
 
 ## Desarrollo local
 
@@ -57,10 +80,14 @@ npm run check
 content/
   curriculum.yml        Fuente de verdad: fases, módulos, lecciones y alcance de cada una
   m00/ … m16/           Una lección por archivo Markdown con front matter (quiz, terminal, lab)
+  emulador.yml          Nivel de cobertura y lab local de cada lección con AWS Emulator
 src/                    Interfaz: HTML, CSS y JavaScript sin dependencias en tiempo de ejecución
+labs/emulador/          Kit del emulador: arrancar, verificar, cuenta sembrada, ejemplos
+docs/emulador/          Medición del curso contra el emulador y matriz de compatibilidad
+scripts/emulador/       Herramientas que ejecutan los comandos del curso contra el emulador
 scripts/build.mjs       Valida el contenido y genera dist/
 CONTENT_GUIDE.md        Formato y estilo para escribir o corregir lecciones
-.github/workflows/      Publicación en GitHub Pages en cada push a main
+.github/workflows/      Publicación en GitHub Pages y medición semanal contra el emulador
 ```
 
 El build falla si una lección no cumple el formato: preguntas sin respuesta válida, pasos de

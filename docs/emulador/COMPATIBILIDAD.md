@@ -1,8 +1,8 @@
 # AWS Emulator y este curso: qué se puede practicar en local
 
-**Veredicto: el emulador aporta mucho valor y conviene integrarlo. Cubre en local, total o
-parcialmente, 35 de los 48 labs que tocan AWS. No reemplaza la cuenta real en los otros 13 ni en
-nada que dependa de costos, de máquinas reales o de seguridad comprobada.**
+**Veredicto: el emulador aporta mucho valor y está integrado en el curso. 36 lecciones tienen un lab
+en local, sin cuenta de AWS: 13 completos y 23 parciales. Otras 13 siguen exigiendo cuenta real, y
+nada de lo que pase en el emulador cuenta como comprobación de seguridad ni de costos.**
 
 Esta página resume lo medido. El detalle línea por línea está en
 [`matriz-generada.md`](matriz-generada.md) y el plan de cambios en [`PLAN-REFACTOR.md`](PLAN-REFACTOR.md).
@@ -40,16 +40,17 @@ y condiciona todo lo demás:
 | Emulador | `aws/aws-emulator`, commit `fe4c42cfe`, compilado desde el código fuente |
 | Alcance de la compilación | Los 38 servicios que usa el curso y sus dependencias, no los 459 del proyecto |
 | Clientes | AWS CLI 2.44.8, `psql` 16, Terraform 1.17.3 con el provider `hashicorp/aws` 6.75.0 |
-| Comandos del curso | Los 226 comandos `aws` de los ejercicios de terminal y los 26 del kit de auditoría |
+| Comandos del curso | Los 228 comandos `aws` de los ejercicios de terminal y los 26 del kit de auditoría |
 | Escenarios | 184 comprobaciones de punta a punta en `labs/emulador/verificar.sh` |
+| Labs locales | Los 388 comandos de los 36 labs de `content/emulador.yml`, con `scripts/emulador/probar-labs.py` |
 
 No se usó el paquete oficial: su descarga (`downloads.aws.com`) no estaba permitida en el entorno
 de medición. El código es el mismo, pero no es el binario que instalará un alumno.
 
-Para repetir la medición, con un emulador recién arrancado:
+Para repetir la medición, con un emulador recién arrancado antes de cada bloque:
 
 ```bash
-. labs/emulador/emu-env.sh
+bash labs/emulador/arrancar.sh && . labs/emulador/emu-env.sh
 ```
 
 ```bash
@@ -57,18 +58,27 @@ bash labs/emulador/verificar.sh docs/emulador/escenarios.txt
 ```
 
 ```bash
+python3 scripts/emulador/probar-labs.py
+```
+
+```bash
 node scripts/emulador/extraer-comandos.cjs /tmp/comandos.json && python3 scripts/emulador/ejecutar-comandos.py /tmp/comandos.json docs/emulador/resultados-comandos.json && python3 scripts/emulador/matriz.py
 ```
+
+El workflow `emulador` hace lo mismo cada lunes con el paquete oficial dentro de Docker.
 
 ## Resultado en números
 
 **Escenarios de punta a punta (184):** 173 funcionan, 0 fallan y 11 son límites confirmados.
 
-**Comandos del curso (252):** el emulador entiende 229 (91 %).
+**Labs locales (36):** sus 388 comandos se comportan como dice cada paso, incluidos los que deben
+fallar con `AccessDenied`.
+
+**Comandos del curso (254):** el emulador entiende 231 (91 %).
 
 | Resultado | Comandos | Qué significa |
 |---|---|---|
-| Funciona tal cual | 120 | Se puede ejecutar hoy sin cambiar nada |
+| Funciona tal cual | 122 | Se puede ejecutar hoy sin cambiar nada |
 | Responde, pero pide un recurso | 91 | La API existe; el ejercicio usa ids de ejemplo que hay que crear antes |
 | Responde, pero pide un archivo o perfil local | 18 | Falta el `trust.json` o el perfil que el alumno escribe en la lección |
 | No implementado | 5 | Cost Explorer (4) y `organizations create-account` (1) |
@@ -158,16 +168,17 @@ prueba una política, no para **demostrar** que una política es segura.
 
 ## Qué partes del curso cubre
 
-De los 75 labs, 27 no tocan AWS (Linux, Docker local, código, documentos). De los 48 restantes:
+De los 76 labs del curso, 27 no tocan AWS (Linux, Docker local, código, documentos). Las 49
+lecciones restantes están clasificadas en `content/emulador.yml`:
 
-| Cobertura | Labs | Cuáles |
+| Cobertura | Lecciones | Cuáles |
 |---|---|---|
-| Local completo o casi | 13 | IAM (m02-l04, m11-l02), VPC y security groups (m03-l01 a l03), Lambda con URL (m04-l04), S3 prefirmado (m05-l03), SPA en CloudFront (m06-l03), alarmas (m10-l02), Parameter Store (m11-l03), llave filtrada (m13-l02), SQS (m14-l02), kit de auditoría (m16-l02) |
-| Local parcial | 22 | Presupuesto (m02-l03), perfiles (m02-l05), Session Manager (m03-l04), instancia (m04-l01), RDS con rol de aplicación (m05-l02), restauración (m05-l04), DNS y certificado (m06-l01, l02), ALB (m06-l04), ECR (m07-l04), despliegue de SPA (m08-l04), Terraform sin buckets (m09-l01 a l05), logs (m10-l01), cifrado, detección y superficie (m11-l04 a l06), game day (m13-l03), auditoría propia (m16-l03) |
-| Solo cuenta real | 13 | Blindaje de cuenta (m02-l02), Lightsail (m04-l02), Fargate (m04-l03), hoja de costos (m04-l05), Compose en servidor (m07-l03), OIDC y despliegues (m08-l02, l03, l05), monitoreo externo (m10-l03), costos (m10-l05), carga (m14-l03), organización (m14-l04), caso A completo (m15-l01) |
+| Emulador: completo | 13 | IAM (m02-l04, m11-l02), VPC y security groups (m03-l01 a l03), Lambda con URL (m04-l04), S3 prefirmado (m05-l03), SPA en CloudFront (m06-l03), alarmas (m10-l02), Parameter Store (m11-l03), llave filtrada (m13-l02), SQS (m14-l02), rol de auditoría (m16-l02) |
+| Emulador: parcial | 23 | Presupuesto (m02-l03), perfiles (m02-l05), Session Manager (m03-l04), instancia (m04-l01), RDS con rol de aplicación (m05-l02), restauración (m05-l04), DNS y certificado (m06-l01, l02), ALB (m06-l04), ECR (m07-l04), integración en CI (m08-l01), despliegue de SPA (m08-l04), Terraform sin buckets (m09-l01 a l05), logs (m10-l01), cifrado, detección y superficie (m11-l04 a l06), game day (m13-l03), cuenta sembrada (m16-l03) |
+| Requiere cuenta real | 13 | Blindaje de cuenta (m02-l02), Lightsail (m04-l02), Fargate (m04-l03), hoja de costos (m04-l05), Compose en servidor (m07-l03), OIDC y despliegues (m08-l02, l03, l05), monitoreo externo (m10-l03), costos (m10-l05), carga (m14-l03), organización (m14-l04), caso A completo (m15-l01) |
 
-Esta clasificación por lab es criterio propio a partir de los servicios verificados; no se ejecutó
-cada lab paso a paso.
+Cada lab local se ejecutó entero contra el emulador. "Parcial" significa que el lab local cubre la
+configuración, pero el efecto real (una máquina, un dominio, una factura) solo se ve en la cuenta.
 
 Por módulo:
 
@@ -215,8 +226,9 @@ dinero: quita fricción y riesgo.
 
 ## Pendiente
 
-| Qué | Qué hace falta |
+| Qué | Cómo se resuelve |
 |---|---|
-| Medir con el paquete oficial y con Docker | Permitir `downloads.aws.com` y `public.ecr.aws`, o medirlo en GitHub Actions |
-| Probar `docker push` y una task de ECS con una imagen real | Un entorno con Docker |
-| Probar Prisma contra el motor de RDS | Decidir si el curso lo necesita |
+| Medir con el paquete oficial y con Docker | El workflow `emulador` lo hace en GitHub Actions. La medición de esta página usó una compilación propia del mismo código, recortada a 38 servicios |
+| Probar `docker push` y una task de ECS con una imagen real | Requiere un entorno con Docker |
+| Probar Prisma contra el motor de RDS | Sin decidir: el curso recomienda un PostgreSQL real para migraciones |
+| EventBridge y Scheduler | No entraron en la compilación medida |

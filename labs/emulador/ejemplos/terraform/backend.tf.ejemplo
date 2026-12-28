@@ -1,0 +1,16 @@
+# State remoto en S3 con bloqueo nativo (Terraform 1.10 o superior, sin tabla de DynamoDB).
+# Para usarlo:  cp backend.tf.ejemplo backend.tf && terraform init -reconfigure
+# El bucket se crea antes, con la CLI:  aws s3 mb s3://lab-tfstate
+
+terraform {
+  backend "s3" {
+    bucket       = "lab-tfstate"
+    key          = "lab/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true
+
+    # Solo para el emulador. Quita esta línea al apuntar a tu cuenta.
+    use_path_style = true
+  }
+}
