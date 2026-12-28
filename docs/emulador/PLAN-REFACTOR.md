@@ -78,12 +78,17 @@ Base de la decisión: [`COMPATIBILIDAD.md`](COMPATIBILIDAD.md).
 - **De los 13 ejercicios de terminal que leen un archivo local**, 9 lo muestran en la lección y 4
   lo dan por existente en el enunciado. No hacía falta corregir ninguno.
 
+## Verificado en GitHub Actions
+
+El Dockerfile, Compose y `arrancar.sh` no se podían ejecutar en el entorno de trabajo (sin Docker
+ni acceso a la descarga del paquete). El workflow `emulador` los ejecutó en el pull request con el
+paquete oficial, versión 1.0.1414, y todo pasó con los mismos resultados que la medición local.
+
 ## Sin verificar
 
-- El Dockerfile, Compose y `arrancar.sh` no se pudieron ejecutar en el entorno de trabajo (sin
-  Docker y sin acceso a la descarga del paquete). Los prueba el workflow `emulador`.
-- La medición usó una compilación propia del código del emulador, no el paquete oficial.
-- El script de PowerShell para Windows es el de la guía oficial; el kit se probó solo en Linux.
+- El kit se probó solo en Linux. En macOS debería funcionar igual con Docker Desktop; en Windows,
+  desde WSL o con el comando de PowerShell de la guía oficial.
+- `docker push` al registro emulado y una task de ECS con una imagen real.
 
 ## Lo que no hace
 

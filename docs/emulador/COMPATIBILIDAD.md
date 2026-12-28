@@ -44,8 +44,10 @@ y condiciona todo lo demás:
 | Escenarios | 184 comprobaciones de punta a punta en `labs/emulador/verificar.sh` |
 | Labs locales | Los 388 comandos de los 36 labs de `content/emulador.yml`, con `scripts/emulador/probar-labs.py` |
 
-No se usó el paquete oficial: su descarga (`downloads.aws.com`) no estaba permitida en el entorno
-de medición. El código es el mismo, pero no es el binario que instalará un alumno.
+La medición local usó una compilación propia del código. El 2026-12-28, el workflow `emulador`
+repitió todo en GitHub Actions con el **paquete oficial, versión 1.0.1414, dentro de Docker**, y
+obtuvo exactamente los mismos resultados: 173 escenarios en verde y 11 límites, los 388 comandos de
+los labs como se esperaba, y 122 de los 254 comandos del curso funcionando tal cual.
 
 Para repetir la medición, con un emulador recién arrancado antes de cada bloque:
 
@@ -228,7 +230,6 @@ dinero: quita fricción y riesgo.
 
 | Qué | Cómo se resuelve |
 |---|---|
-| Medir con el paquete oficial y con Docker | El workflow `emulador` lo hace en GitHub Actions. La medición de esta página usó una compilación propia del mismo código, recortada a 38 servicios |
 | Probar `docker push` y una task de ECS con una imagen real | Requiere un entorno con Docker |
 | Probar Prisma contra el motor de RDS | Sin decidir: el curso recomienda un PostgreSQL real para migraciones |
 | EventBridge y Scheduler | No entraron en la compilación medida |
