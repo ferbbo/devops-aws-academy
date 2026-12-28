@@ -1,0 +1,2034 @@
+[
+ {
+  "src": "terminal",
+  "lesson": "m00-l01",
+  "step": 2,
+  "cmd": "aws --version",
+  "result": "solo_cliente",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m00-l01",
+  "step": 4,
+  "cmd": "aws sts get-caller-identity",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m00-l03",
+  "step": 1,
+  "cmd": "aws ec2 describe-instances --query \"Reservations[].Instances[].[InstanceId,InstanceType,State.Name]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m00-l03",
+  "step": 2,
+  "cmd": "aws rds describe-db-instances --query \"DBInstances[].[DBInstanceIdentifier,DBInstanceClass,MultiAZ]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m00-l03",
+  "step": 3,
+  "cmd": "aws elbv2 describe-load-balancers --query \"LoadBalancers[].[LoadBalancerName,Type]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m00-l03",
+  "step": 4,
+  "cmd": "aws ec2 describe-nat-gateways --filter Name=state,Values=available --query \"NatGateways[].NatGatewayId\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m00-l04",
+  "step": 4,
+  "cmd": "aws sts get-caller-identity",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m00-l04",
+  "step": 5,
+  "cmd": "aws s3 mb s3://mi-primer-bucket && aws s3 ls",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l01",
+  "step": 1,
+  "cmd": "aws ec2 describe-regions --query \"Regions[].RegionName\" --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l01",
+  "step": 2,
+  "cmd": "aws ec2 describe-availability-zones --region us-east-1 --query \"AvailabilityZones[].[ZoneName,ZoneId]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l01",
+  "step": 4,
+  "cmd": "aws ec2 describe-instances --region sa-east-1 --query \"Reservations[].Instances[].[InstanceId,InstanceType,State.Name,LaunchTime]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l01",
+  "step": 5,
+  "cmd": "aws rds describe-db-instances --query \"DBInstances[].[DBInstanceIdentifier,AvailabilityZone,MultiAZ,PubliclyAccessible]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l02",
+  "step": 1,
+  "cmd": "aws iam get-account-summary --query \"SummaryMap.{MFAenRoot:AccountMFAEnabled,LlavesDeRoot:AccountAccessKeysPresent}\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l02",
+  "step": 2,
+  "cmd": "aws iam generate-credential-report",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l02",
+  "step": 3,
+  "cmd": "aws iam get-credential-report --query Content --output text | base64 -d | cut -d, -f1,4,8,9,10",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l02",
+  "step": 4,
+  "cmd": "aws iam list-access-keys --user-name deploy-ci",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchEntity) when calling the ListAccessKeys operation: The user with name deploy-ci cannot be found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l02",
+  "step": 5,
+  "cmd": "aws account get-alternate-contact --alternate-contact-type SECURITY",
+  "result": "falta_recurso",
+  "detail": "errorType: ResourceNotFoundException"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l03",
+  "step": 1,
+  "cmd": "aws ce get-cost-and-usage --time-period Start=2026-11-01,End=2026-12-01 --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE --query \"ResultsByTime[0].Groups[].[Keys[0],Metrics.UnblendedCost.Amount]\" --output text",
+  "result": "no_implementado",
+  "detail": "aws: [ERROR]: An error occurred (NotImplemented) when calling the GetCostAndUsage operation: operation GetCostAndUsage is scaffolded but not implemented in this emulator"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l03",
+  "step": 2,
+  "cmd": "aws ec2 describe-nat-gateways --filter Name=state,Values=available --query \"NatGateways[].[NatGatewayId,SubnetId,CreateTime]\" --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l03",
+  "step": 3,
+  "cmd": "aws ec2 delete-nat-gateway --nat-gateway-id nat-0a1b2c3d4e5f67890",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NatGatewayMalformed) when calling the DeleteNatGateway operation: Invalid Nat Gateway nat-0a1b2c3d4e5f67890"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l03",
+  "step": 4,
+  "cmd": "aws ec2 describe-volumes --filters Name=status,Values=available --query \"Volumes[].[VolumeId,Size,CreateTime]\" --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l03",
+  "step": 5,
+  "cmd": "aws logs put-retention-policy --log-group-name /acme/api --retention-in-days 30",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the PutRetentionPolicy operation: The specified log group does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l03",
+  "step": 6,
+  "cmd": "aws budgets create-budget --account-id 123456789012 --budget file://budget.json --notifications-with-subscribers file://notifications.json",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--budget': Unable to load paramfile file://budget.json: [Errno 2] No such file or directory: 'budget.json'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l04",
+  "step": 1,
+  "cmd": "aws iam create-role --role-name acme-api-prod --assume-role-policy-document file://trust-ec2.json",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--assume-role-policy-document': Unable to load paramfile file://trust-ec2.json: [Errno 2] No such file or directory: 'trust-ec2.json'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l04",
+  "step": 2,
+  "cmd": "aws iam put-role-policy --role-name acme-api-prod --policy-name acme-api-app --policy-document file://acme-api-policy.json",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--policy-document': Unable to load paramfile file://acme-api-policy.json: [Errno 2] No such file or directory: 'acme-api-policy.json'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l04",
+  "step": 3,
+  "cmd": "aws iam create-instance-profile --instance-profile-name acme-api-prod",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l04",
+  "step": 4,
+  "cmd": "aws iam add-role-to-instance-profile --instance-profile-name acme-api-prod --role-name acme-api-prod",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchEntity) when calling the AddRoleToInstanceProfile operation: The role with name acme-api-prod cannot be found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l04",
+  "step": 5,
+  "cmd": "aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::123456789012:role/acme-api-prod --action-names s3:PutObject --resource-arns arn:aws:s3:::acme-prod-uploads/otros/informe.pdf --query \"EvaluationResults[].[EvalActionName,EvalDecision]\" --output text",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchEntity) when calling the SimulatePrincipalPolicy operation: Unable to retrieve specified IAM entity."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l04",
+  "step": 6,
+  "cmd": "aws sts get-caller-identity",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l05",
+  "step": 1,
+  "cmd": "aws configure sso",
+  "result": "solo_cliente",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l05",
+  "step": 2,
+  "cmd": "aws sso login --sso-session acme",
+  "result": "solo_cliente",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l05",
+  "step": 3,
+  "cmd": "aws sts get-caller-identity --profile acme-lectura",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: The config profile (acme-lectura) could not be found"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l05",
+  "step": 4,
+  "cmd": "aws configure list-profiles",
+  "result": "solo_cliente",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l05",
+  "step": 5,
+  "cmd": "aws ec2 describe-instances --profile acme-lectura --query \"Reservations[].Instances[].[InstanceId,InstanceType,State.Name]\" --output table",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: The config profile (acme-lectura) could not be found"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m02-l05",
+  "step": 6,
+  "cmd": "aws sso logout",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l01",
+  "step": 1,
+  "cmd": "aws ec2 describe-vpcs --query \"Vpcs[].[VpcId,CidrBlock,IsDefault]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l01",
+  "step": 2,
+  "cmd": "aws ec2 describe-subnets --filters Name=vpc-id,Values=vpc-0a1b2c3d4e5f60001 --query \"Subnets[].[SubnetId,CidrBlock,AvailabilityZone,MapPublicIpOnLaunch]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l01",
+  "step": 3,
+  "cmd": "aws ec2 describe-route-tables --filters Name=route.gateway-id,Values=igw-* --query \"RouteTables[].Associations[].SubnetId\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l01",
+  "step": 4,
+  "cmd": "aws ec2 create-route --route-table-id rtb-0ccc3333dddd40001 --destination-cidr-block 0.0.0.0/0 --gateway-id igw-0eee5555ffff60001",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidRouteTableID.NotFound) when calling the CreateRoute operation: The routeTable ID 'rtb-0ccc3333dddd40001' does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l01",
+  "step": 5,
+  "cmd": "aws ec2 describe-route-tables --route-table-ids rtb-0ccc3333dddd40001 --query \"RouteTables[0].Routes[].[DestinationCidrBlock,GatewayId,State]\" --output table",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidRouteTableID.NotFound) when calling the DescribeRouteTables operation: The routeTable ID 'rtb-0ccc3333dddd40001' does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l02",
+  "step": 1,
+  "cmd": "aws ec2 describe-security-groups --filters Name=ip-permission.cidr,Values=0.0.0.0/0 --query \"SecurityGroups[].[GroupId,GroupName]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l02",
+  "step": 2,
+  "cmd": "aws ec2 describe-security-group-rules --filters Name=group-id,Values=sg-0a1b2c3d4e5f60013 --query \"SecurityGroupRules[].[IsEgress,IpProtocol,FromPort,ToPort,CidrIpv4]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l02",
+  "step": 3,
+  "cmd": "aws ec2 describe-network-interfaces --filters Name=group-id,Values=sg-0a1b2c3d4e5f60013 --query \"NetworkInterfaces[].[NetworkInterfaceId,Description,PrivateIpAddress]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l02",
+  "step": 4,
+  "cmd": "aws ec2 authorize-security-group-ingress --group-id sg-0a1b2c3d4e5f60013 --protocol tcp --port 5432 --source-group sg-0a1b2c3d4e5f60012",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidGroup.NotFound) when calling the AuthorizeSecurityGroupIngress operation: The security group 'sg-0a1b2c3d4e5f60013' does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l02",
+  "step": 5,
+  "cmd": "aws ec2 revoke-security-group-ingress --group-id sg-0a1b2c3d4e5f60013 --protocol tcp --port 5432 --cidr 0.0.0.0/0",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidGroup.NotFound) when calling the RevokeSecurityGroupIngress operation: The security group 'sg-0a1b2c3d4e5f60013' does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l03",
+  "step": 1,
+  "cmd": "aws ec2 describe-nat-gateways --filter Name=state,Values=available --query \"NatGateways[].[NatGatewayId,SubnetId,CreateTime]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l03",
+  "step": 2,
+  "cmd": "aws cloudwatch get-metric-statistics --namespace AWS/NATGateway --metric-name BytesOutToDestination --dimensions Name=NatGatewayId,Value=nat-0a1b2c3d4e5f60031 --start-time 2026-11-01T00:00:00Z --end-time 2026-11-08T00:00:00Z --period 604800 --statistics Sum",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l03",
+  "step": 3,
+  "cmd": "aws ec2 create-vpc-endpoint --vpc-id vpc-0a1b2c3d4e5f60001 --service-name com.amazonaws.us-east-1.s3 --route-table-ids rtb-0ccc3333dddd40002",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidVpcID.NotFound) when calling the CreateVpcEndpoint operation: The vpc ID 'vpc-0a1b2c3d4e5f60001' does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l03",
+  "step": 4,
+  "cmd": "aws ec2 describe-vpc-endpoints --query \"VpcEndpoints[].[VpcEndpointId,VpcEndpointType,ServiceName,State]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l03",
+  "step": 5,
+  "cmd": "aws ec2 describe-route-tables --route-table-ids rtb-0ccc3333dddd40002 --query \"RouteTables[0].Routes\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidRouteTableID.NotFound) when calling the DescribeRouteTables operation: The routeTable ID 'rtb-0ccc3333dddd40002' does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l04",
+  "step": 1,
+  "cmd": "aws ssm describe-instance-information --query \"InstanceInformationList[].[InstanceId,PingStatus,PlatformName]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l04",
+  "step": 2,
+  "cmd": "aws ssm start-session --target i-0a1b2c3d4e5f60051",
+  "result": "sin_maquina_real",
+  "detail": "aws: [ERROR]: An error occurred (TargetNotConnected) when calling the StartSession operation: i-0a1b2c3d4e5f60051 is not connected."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l04",
+  "step": 3,
+  "cmd": "aws ssm start-session --target i-0a1b2c3d4e5f60051 --document-name AWS-StartPortForwardingSessionToRemoteHost --parameters host=acme-db.c1abcdefgh.us-east-1.rds.amazonaws.com,portNumber=5432,localPortNumber=5433",
+  "result": "sin_maquina_real",
+  "detail": "aws: [ERROR]: An error occurred (TargetNotConnected) when calling the StartSession operation: i-0a1b2c3d4e5f60051 is not connected."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m03-l04",
+  "step": 5,
+  "cmd": "aws ssm describe-sessions --state History --query \"Sessions[].[SessionId,StartDate,Owner]\" --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l01",
+  "step": 1,
+  "cmd": "aws ssm get-parameter --name /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64 --query Parameter.Value --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l01",
+  "step": 2,
+  "cmd": "aws ec2 describe-instances --query \"Reservations[].Instances[].[InstanceId,InstanceType,State.Name,MetadataOptions.HttpTokens]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l01",
+  "step": 3,
+  "cmd": "aws ec2 modify-instance-metadata-options --instance-id i-0a1b2c3d4e5f60052 --http-tokens required --http-endpoint enabled",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidInstanceID.NotFound) when calling the ModifyInstanceMetadataOptions operation: The instance ID 'i-0a1b2c3d4e5f60052' does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l01",
+  "step": 4,
+  "cmd": "aws ec2 describe-instance-credit-specifications --instance-ids i-0a1b2c3d4e5f60051",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidInstanceID.NotFound) when calling the DescribeInstanceCreditSpecifications operation: The instance ID i-0a1b2c3d4e5f60051 does not exist or has been terminated. Change the ID and try again."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l01",
+  "step": 5,
+  "cmd": "aws ec2 describe-volumes --filters Name=volume-type,Values=gp2 --query \"Volumes[].[VolumeId,Size,State]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l01",
+  "step": 6,
+  "cmd": "aws ec2 modify-volume --volume-id vol-0d1e2f3a4b5c60071 --volume-type gp3",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidVolume.NotFound) when calling the ModifyVolume operation: The volume 'vol-0d1e2f3a4b5c60071' does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l02",
+  "step": 1,
+  "cmd": "aws lightsail get-bundles --query \"bundles[?isActive].[bundleId,price,ramSizeInGb,transferPerMonthInGb]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l02",
+  "step": 2,
+  "cmd": "aws lightsail create-instances --instance-names acme-api --availability-zone us-east-1a --blueprint-id ubuntu_24_04 --bundle-id small_3_0",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l02",
+  "step": 3,
+  "cmd": "aws lightsail put-instance-public-ports --instance-name acme-api --port-infos fromPort=80,toPort=80,protocol=tcp fromPort=443,toPort=443,protocol=tcp",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l02",
+  "step": 4,
+  "cmd": "aws lightsail get-instance-port-states --instance-name acme-api --query \"portStates[].[fromPort,protocol,state,cidrs[0]]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l02",
+  "step": 5,
+  "cmd": "aws lightsail create-instance-snapshot --instance-name acme-api --instance-snapshot-name acme-api-antes-de-migrar",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l03",
+  "step": 1,
+  "cmd": "aws ecs register-task-definition --cli-input-json file://taskdef.json --query \"taskDefinition.[family,revision,status]\"",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--cli-input-json': Unable to load paramfile file://taskdef.json: [Errno 2] No such file or directory: 'taskdef.json'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l03",
+  "step": 2,
+  "cmd": "aws ecs create-service --cluster acme --service-name api --task-definition acme-api --desired-count 1 --launch-type FARGATE --enable-execute-command --network-configuration \"awsvpcConfiguration={subnets=[subnet-0aaa1111bbbb20001],securityGroups=[sg-0a1b2c3d4e5f60012],assignPublicIp=ENABLED}\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ClusterNotFoundException) when calling the CreateService operation: Cluster not found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l03",
+  "step": 3,
+  "cmd": "aws ecs describe-services --cluster acme --services api --query \"services[0].[runningCount,desiredCount,events[0].message]\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ClusterNotFoundException) when calling the DescribeServices operation: Cluster not found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l03",
+  "step": 4,
+  "cmd": "aws ecs execute-command --cluster acme --task 0f1e2d3c4b5a4f6e8d7c6b5a4f3e2d1c --container api --interactive --command \"/bin/sh\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: SessionManagerPlugin is not found. Please refer to SessionManager Documentation here: http://docs.aws.amazon.com/console/systems-manager/session-manager-plugin-not-found"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l03",
+  "step": 5,
+  "cmd": "aws ecs update-service --cluster acme --service api --desired-count 0 --query \"service.desiredCount\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ClusterNotFoundException) when calling the UpdateService operation: Cluster not found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l04",
+  "step": 1,
+  "cmd": "aws lambda create-function --function-name acme-webhook --runtime nodejs22.x --architectures arm64 --handler handler.handler --zip-file fileb://dist/handler.zip --role arn:aws:iam::123456789012:role/acme-webhook-lambda --memory-size 256 --timeout 10",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--zip-file': Unable to load paramfile fileb://dist/handler.zip: [Errno 2] No such file or directory: 'dist/handler.zip'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l04",
+  "step": 2,
+  "cmd": "aws lambda put-function-concurrency --function-name acme-webhook --reserved-concurrent-executions 10",
+  "result": "falta_recurso",
+  "detail": "Type: User"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l04",
+  "step": 3,
+  "cmd": "aws lambda create-function-url-config --function-name acme-webhook --auth-type NONE",
+  "result": "falta_recurso",
+  "detail": "Type: User"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l04",
+  "step": 5,
+  "cmd": "aws logs tail /aws/lambda/acme-webhook --since 10m",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the FilterLogEvents operation: The specified log group does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l05",
+  "step": 1,
+  "cmd": "aws ec2 describe-instances --filters Name=instance-state-name,Values=running --query \"Reservations[].Instances[].[InstanceId,InstanceType,LaunchTime]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l05",
+  "step": 2,
+  "cmd": "aws lightsail get-instances --query \"instances[].[name,bundleId,state.name]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l05",
+  "step": 3,
+  "cmd": "aws ecs list-clusters",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l05",
+  "step": 4,
+  "cmd": "aws lambda list-functions --query \"Functions[].[FunctionName,Runtime,MemorySize]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l05",
+  "step": 5,
+  "cmd": "aws ce get-cost-and-usage --time-period Start=2026-10-01,End=2026-11-01 --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE --query \"ResultsByTime[0].Groups[].[Keys[0],Metrics.UnblendedCost.Amount]\" --output table",
+  "result": "no_implementado",
+  "detail": "aws: [ERROR]: An error occurred (NotImplemented) when calling the GetCostAndUsage operation: operation GetCostAndUsage is scaffolded but not implemented in this emulator"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m04-l05",
+  "step": 6,
+  "cmd": "aws cloudwatch get-metric-statistics --namespace AWS/EC2 --metric-name CPUUtilization --dimensions Name=InstanceId,Value=i-0a1b2c3d4e5f60051 --start-time 2026-11-15T00:00:00Z --end-time 2026-11-29T00:00:00Z --period 1209600 --statistics Average Maximum",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l01",
+  "step": 3,
+  "cmd": "aws rds describe-db-engine-versions --engine postgres --query 'DBEngineVersions[].EngineVersion' --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l01",
+  "step": 4,
+  "cmd": "aws rds describe-db-instances --query 'DBInstances[].[DBInstanceIdentifier,DBInstanceClass,MultiAZ,BackupRetentionPeriod]' --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l02",
+  "step": 1,
+  "cmd": "aws rds create-db-subnet-group --db-subnet-group-name acme-db-private --db-subnet-group-description 'Subnets privadas para RDS' --subnet-ids subnet-0aaa1111 subnet-0bbb2222",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidParameterValue) when calling the CreateDBSubnetGroup operation: Some input subnets in :[subnet-0aaa1111, subnet-0bbb2222] are invalid."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l02",
+  "step": 2,
+  "cmd": "aws ec2 authorize-security-group-ingress --group-id sg-0db00000 --protocol tcp --port 5432 --source-group sg-0app0000",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidGroup.NotFound) when calling the AuthorizeSecurityGroupIngress operation: The security group 'sg-0db00000' does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l02",
+  "step": 3,
+  "cmd": "aws rds modify-db-parameter-group --db-parameter-group-name acme-pg16 --parameters 'ParameterName=rds.force_ssl,ParameterValue=1,ApplyMethod=immediate'",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (DBParameterGroupNotFound) when calling the ModifyDBParameterGroup operation: DBParameterGroup not found: acme-pg16"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l02",
+  "step": 4,
+  "cmd": "aws rds describe-db-instances --db-instance-identifier acme-prod --query 'DBInstances[0].[PubliclyAccessible,StorageEncrypted,DeletionProtection]'",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (DBInstanceNotFound) when calling the DescribeDBInstances operation: DBInstance acme-prod not found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l03",
+  "step": 1,
+  "cmd": "aws s3api create-bucket --bucket acme-lab-uploads-123456789012 --region us-east-1",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l03",
+  "step": 2,
+  "cmd": "aws s3api get-public-access-block --bucket acme-lab-uploads-123456789012",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l03",
+  "step": 3,
+  "cmd": "aws s3api put-bucket-versioning --bucket acme-lab-uploads-123456789012 --versioning-configuration Status=Enabled",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l03",
+  "step": 4,
+  "cmd": "aws s3 cp logo.png s3://acme-lab-uploads-123456789012/tenants/t1/logo.png",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: The user-provided path logo.png does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l03",
+  "step": 5,
+  "cmd": "aws s3 presign s3://acme-lab-uploads-123456789012/tenants/t1/logo.png --expires-in 300",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l04",
+  "step": 1,
+  "cmd": "aws rds describe-db-instances --db-instance-identifier acme-prod --query 'DBInstances[0].[BackupRetentionPeriod,LatestRestorableTime]'",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (DBInstanceNotFound) when calling the DescribeDBInstances operation: DBInstance acme-prod not found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l04",
+  "step": 2,
+  "cmd": "aws rds create-db-snapshot --db-instance-identifier acme-prod --db-snapshot-identifier acme-prod-pre-migracion-20261129",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (DBInstanceNotFound) when calling the CreateDBSnapshot operation: DBInstance not found: acme-prod"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l04",
+  "step": 3,
+  "cmd": "aws rds restore-db-instance-to-point-in-time --source-db-instance-identifier acme-prod --target-db-instance-identifier acme-restore-test --use-latest-restorable-time --db-subnet-group-name acme-db-private --vpc-security-group-ids sg-0db00000 --no-publicly-accessible",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (DBInstanceNotFound) when calling the RestoreDBInstanceToPointInTime operation: The source instance could not be found: acme-prod"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l04",
+  "step": 4,
+  "cmd": "aws rds wait db-instance-available --db-instance-identifier acme-restore-test",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: Waiter DBInstanceAvailable failed: An error occurred (DBInstanceNotFound): DBInstance acme-restore-test not found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l04",
+  "step": 5,
+  "cmd": "aws rds delete-db-instance --db-instance-identifier acme-restore-test --skip-final-snapshot --delete-automated-backups",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (DBInstanceNotFound) when calling the DeleteDBInstance operation: DBInstance acme-restore-test not found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m05-l05",
+  "step": 2,
+  "cmd": "aws rds create-db-snapshot --db-instance-identifier acme-prod --db-snapshot-identifier acme-prod-pre-20261129101500",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (DBInstanceNotFound) when calling the CreateDBSnapshot operation: DBInstance not found: acme-prod"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l01",
+  "step": 2,
+  "cmd": "aws route53 list-hosted-zones --query \"HostedZones[].[Id,Name,ResourceRecordSetCount]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l01",
+  "step": 3,
+  "cmd": "aws route53 change-resource-record-sets --hosted-zone-id Z0123456789ABCDEFGHIJ --change-batch file://registros.json",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--change-batch': Unable to load paramfile file://registros.json: [Errno 2] No such file or directory: 'registros.json'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l01",
+  "step": 5,
+  "cmd": "aws route53 list-resource-record-sets --hosted-zone-id Z0123456789ABCDEFGHIJ --query \"ResourceRecordSets[?Type=='CNAME'].[Name,ResourceRecords[0].Value]\" --output table",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchHostedZone) when calling the ListResourceRecordSets operation: No hosted zone found with ID: Z0123456789ABCDEFGHIJ"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l02",
+  "step": 1,
+  "cmd": "aws acm request-certificate --domain-name ejemplo.com --subject-alternative-names '*.ejemplo.com' --validation-method DNS --region us-east-1",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l02",
+  "step": 2,
+  "cmd": "aws acm describe-certificate --certificate-arn arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555 --region us-east-1 --query \"Certificate.DomainValidationOptions[0].ResourceRecord\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the DescribeCertificate operation: Could not find certificate arn:aws:acm:us-east-1:123456789012:certificate/11111111-2222-3333-4444-555555555555."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l02",
+  "step": 3,
+  "cmd": "aws acm list-certificates --region us-east-1 --query \"CertificateSummaryList[].[DomainName,Status,NotAfter,InUse]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l03",
+  "step": 1,
+  "cmd": "aws s3 sync dist/assets/ s3://acme-app-prod/assets/ --cache-control \"public,max-age=31536000,immutable\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: The user-provided path dist/assets/ does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l03",
+  "step": 2,
+  "cmd": "aws s3 sync dist/ s3://acme-app-prod/ --exclude \"assets/*\" --cache-control \"no-cache\" --delete",
+  "result": "falta_recurso",
+  "detail": "fatal error: An error occurred (NoSuchBucket) when calling the ListObjectsV2 operation: The specified bucket does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l03",
+  "step": 3,
+  "cmd": "aws cloudfront create-invalidation --distribution-id E1ABCDEF2GHIJK --paths \"/index.html\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchDistribution) when calling the CreateInvalidation operation: The specified distribution does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l03",
+  "step": 6,
+  "cmd": "aws s3api get-public-access-block --bucket acme-app-prod",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchBucket) when calling the GetPublicAccessBlock operation: The specified bucket does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l04",
+  "step": 1,
+  "cmd": "aws elbv2 describe-load-balancers --query \"LoadBalancers[].[LoadBalancerName,Scheme,State.Code,DNSName]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l04",
+  "step": 2,
+  "cmd": "aws elbv2 describe-target-health --target-group-arn arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/acme-api/0123456789abcdef --query \"TargetHealthDescriptions[].[Target.Id,TargetHealth.State,TargetHealth.Reason]\" --output table",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (TargetGroupNotFound) when calling the DescribeTargetHealth operation: Target groups 'arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/acme-api/0123456789abcdef' not found"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l04",
+  "step": 3,
+  "cmd": "aws elbv2 modify-target-group --target-group-arn arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/acme-api/0123456789abcdef --health-check-path /health --health-check-interval-seconds 15",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (TargetGroupNotFound) when calling the ModifyTargetGroup operation: Target groups 'arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/acme-api/0123456789abcdef' not found"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l04",
+  "step": 4,
+  "cmd": "aws elbv2 modify-target-group-attributes --target-group-arn arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/acme-api/0123456789abcdef --attributes Key=deregistration_delay.timeout_seconds,Value=30",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (TargetGroupNotFound) when calling the ModifyTargetGroupAttributes operation: Target groups 'arn:aws:elasticloadbalancing:us-east-1:123456789012:targetgroup/acme-api/0123456789abcdef' not found"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m06-l04",
+  "step": 5,
+  "cmd": "aws elbv2 describe-listeners --load-balancer-arn arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/acme-alb/50dc6c495c0c9188 --query \"Listeners[].[Port,Protocol,SslPolicy]\" --output table",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (LoadBalancerNotFound) when calling the DescribeListeners operation: Load balancer 'arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/acme-alb/50dc6c495c0c9188' not found"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m07-l04",
+  "step": 1,
+  "cmd": "aws ecr create-repository --repository-name acme/api --image-tag-mutability IMMUTABLE --image-scanning-configuration scanOnPush=true",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m07-l04",
+  "step": 2,
+  "cmd": "aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 123456789012.dkr.ecr.us-east-1.amazonaws.com",
+  "result": "otro_error",
+  "detail": "login attempt to https://123456789012.dkr.ecr.us-east-1.amazonaws.com/v2/ failed with status: 400 Bad Request: invalid argument"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m07-l04",
+  "step": 5,
+  "cmd": "aws ecr describe-image-scan-findings --repository-name acme/api --image-id imageTag=3f9c2ab --query 'imageScanFindings.findingSeverityCounts'",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ImageNotFoundException) when calling the DescribeImageScanFindings operation: The image with imageId {imageDigest:'null', imageTag:'3f9c2ab'} does not exist within the repository with name 'acme/api' in the "
+ },
+ {
+  "src": "terminal",
+  "lesson": "m07-l04",
+  "step": 6,
+  "cmd": "aws ecr put-lifecycle-policy --repository-name acme/api --lifecycle-policy-text file://lifecycle.json",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--lifecycle-policy-text': Unable to load paramfile file://lifecycle.json: [Errno 2] No such file or directory: 'lifecycle.json'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l02",
+  "step": 1,
+  "cmd": "aws iam list-open-id-connect-providers",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l02",
+  "step": 2,
+  "cmd": "aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l02",
+  "step": 3,
+  "cmd": "aws iam create-role --role-name acme-gha-deploy-prod --assume-role-policy-document file://trust.json",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--assume-role-policy-document': Unable to load paramfile file://trust.json: [Errno 2] No such file or directory: 'trust.json'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l02",
+  "step": 4,
+  "cmd": "aws iam put-role-policy --role-name acme-gha-deploy-prod --policy-name deploy --policy-document file://deploy-policy.json",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--policy-document': Unable to load paramfile file://deploy-policy.json: [Errno 2] No such file or directory: 'deploy-policy.json'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l02",
+  "step": 5,
+  "cmd": "aws iam get-role --role-name acme-gha-deploy-prod --query Role.AssumeRolePolicyDocument.Statement[0].Condition",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchEntity) when calling the GetRole operation: The role with name acme-gha-deploy-prod cannot be found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l03",
+  "step": 1,
+  "cmd": "aws ecr describe-images --repository-name acme-api --query 'sort_by(imageDetails,&imagePushedAt)[-3:].imageTags[0]'",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (RepositoryNotFoundException) when calling the DescribeImages operation: The repository with name 'acme-api' does not exist in the registry with id '000000000000'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l03",
+  "step": 2,
+  "cmd": "aws ssm send-command --document-name acme-deploy-api --targets Key=tag:Role,Values=api --parameters ImageTag=4f2a9c1e7b3d5a6f8c0e2b4d6f8a1c3e5b7d9f0a --query Command.CommandId --output text",
+  "result": "otro_error",
+  "detail": "aws: [ERROR]: An error occurred (InvalidDocument) when calling the SendCommand operation:"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l03",
+  "step": 3,
+  "cmd": "aws ssm list-command-invocations --command-id 7d3c2b1a-5e4f-4a6b-9c8d-0e1f2a3b4c5d --details --query 'CommandInvocations[].[InstanceId,Status]' --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l03",
+  "step": 5,
+  "cmd": "aws ecs describe-services --cluster acme-prod --services acme-api --query 'services[0].deployments[].[status,rolloutState,runningCount]' --output text",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ClusterNotFoundException) when calling the DescribeServices operation: Cluster not found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l04",
+  "step": 2,
+  "cmd": "aws s3 sync apps/web/dist/assets s3://acme-prod-web/assets --cache-control public,max-age=31536000,immutable",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: The user-provided path apps/web/dist/assets does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l04",
+  "step": 3,
+  "cmd": "aws s3 sync apps/web/dist s3://acme-prod-web --exclude 'assets/*' --delete --cache-control no-cache",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: The user-provided path apps/web/dist does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l04",
+  "step": 4,
+  "cmd": "aws cloudfront create-invalidation --distribution-id E2EXAMPLE123 --paths /index.html",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchDistribution) when calling the CreateInvalidation operation: The specified distribution does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l04",
+  "step": 6,
+  "cmd": "aws s3 rm s3://acme-preview-web/pr-42/ --recursive",
+  "result": "falta_recurso",
+  "detail": "fatal error: An error occurred (NoSuchBucket) when calling the ListObjectsV2 operation: The specified bucket does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m08-l05",
+  "step": 2,
+  "cmd": "aws ecr describe-images --repository-name acme-api --query 'sort_by(imageDetails,&imagePushedAt)[-2:].[imageTags[0],imagePushedAt]' --output text",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (RepositoryNotFoundException) when calling the DescribeImages operation: The repository with name 'acme-api' does not exist in the registry with id '000000000000'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m09-l02",
+  "step": 1,
+  "cmd": "aws s3api create-bucket --bucket acme-tfstate-123456789012 --region us-east-1",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m09-l02",
+  "step": 2,
+  "cmd": "aws s3api put-bucket-versioning --bucket acme-tfstate-123456789012 --versioning-configuration Status=Enabled",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m09-l02",
+  "step": 6,
+  "cmd": "aws s3api list-object-versions --bucket acme-tfstate-123456789012 --prefix lab/terraform.tfstate --query 'Versions[].[VersionId,IsLatest,LastModified]' --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m09-l04",
+  "step": 5,
+  "cmd": "aws resourcegroupstaggingapi get-resources --tag-filters Key=Environment,Values=staging --query 'ResourceTagMappingList[].ResourceARN' --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l01",
+  "step": 1,
+  "cmd": "aws logs describe-log-groups --query \"logGroups[].[logGroupName,retentionInDays,storedBytes]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l01",
+  "step": 2,
+  "cmd": "aws logs put-retention-policy --log-group-name /acme/prod/api --retention-in-days 30",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the PutRetentionPolicy operation: The specified log group does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l01",
+  "step": 3,
+  "cmd": "aws logs tail /acme/prod/api --since 15m --filter-pattern '{ $.level = \"error\" }'",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the FilterLogEvents operation: The specified log group does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l01",
+  "step": 4,
+  "cmd": "aws logs filter-log-events --log-group-name /acme/prod/api --filter-pattern \"Bearer\" --max-items 5",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the FilterLogEvents operation: The specified log group does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l02",
+  "step": 1,
+  "cmd": "aws sns create-topic --name acme-prod-alertas",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l02",
+  "step": 2,
+  "cmd": "aws sns subscribe --topic-arn arn:aws:sns:us-east-1:123456789012:acme-prod-alertas --protocol email --notification-endpoint alertas@ejemplo.com",
+  "result": "otro_error",
+  "detail": "aws: [ERROR]: An error occurred (InvalidClientTokenId) when calling the Subscribe operation: No account found for the given parameters"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l02",
+  "step": 3,
+  "cmd": "aws cloudwatch put-metric-alarm --alarm-name acme-prod-ec2-cpu-alta --namespace AWS/EC2 --metric-name CPUUtilization --dimensions Name=InstanceId,Value=i-0abc123def4567890 --statistic Average --period 300 --evaluation-periods 3 --threshold 80 --comparison-operator GreaterThanThreshold --alarm-actions arn:aws:sns:us-east-1:123456789012:acme-prod-alertas",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l02",
+  "step": 4,
+  "cmd": "aws cloudwatch set-alarm-state --alarm-name acme-prod-ec2-cpu-alta --state-value ALARM --state-reason \"prueba de notificacion\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l02",
+  "step": 5,
+  "cmd": "aws cloudwatch describe-alarms --state-value ALARM --query \"MetricAlarms[].[AlarmName,StateUpdatedTimestamp]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l03",
+  "step": 3,
+  "cmd": "aws route53 create-health-check --caller-reference acme-api-ready-001 --health-check-config '{\"Type\":\"HTTPS\",\"FullyQualifiedDomainName\":\"api.ejemplo.com\",\"Port\":443,\"ResourcePath\":\"/ready\",\"RequestInterval\":30,\"FailureThreshold\":3}'",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l03",
+  "step": 4,
+  "cmd": "aws cloudwatch put-metric-alarm --alarm-name acme-prod-api-caida --namespace AWS/Route53 --metric-name HealthCheckStatus --dimensions Name=HealthCheckId,Value=b7c1f2a0-4d3e-4f6a-9c1b-2e5d8a7f0c11 --statistic Minimum --period 60 --evaluation-periods 2 --threshold 1 --comparison-operator LessThanThreshold --alarm-actions arn:aws:sns:us-east-1:123456789012:acme-prod-alertas --region us-east-1",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l03",
+  "step": 5,
+  "cmd": "aws route53domains get-domain-detail --domain-name ejemplo.com --region us-east-1 --query \"[ExpirationDate,AutoRenew]\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidInput) when calling the GetDomainDetail operation: Invalid request. Problems: Domain ejemplo.com not found in account."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l04",
+  "step": 2,
+  "cmd": "aws cloudwatch describe-alarms --state-value ALARM --query \"MetricAlarms[].[AlarmName,StateUpdatedTimestamp]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l04",
+  "step": 3,
+  "cmd": "aws logs tail /acme/prod/api --since 15m --filter-pattern '{ $.level = \"error\" }'",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ResourceNotFoundException) when calling the FilterLogEvents operation: The specified log group does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l04",
+  "step": 5,
+  "cmd": "aws ssm start-session --target i-0abc123def4567890",
+  "result": "sin_maquina_real",
+  "detail": "aws: [ERROR]: An error occurred (TargetNotConnected) when calling the StartSession operation: i-0abc123def4567890 is not connected."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l05",
+  "step": 1,
+  "cmd": "aws ce get-cost-and-usage --time-period Start=2026-10-01,End=2026-11-01 --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE --query \"ResultsByTime[0].Groups[].[Keys[0],Metrics.UnblendedCost.Amount]\" --output table",
+  "result": "no_implementado",
+  "detail": "aws: [ERROR]: An error occurred (NotImplemented) when calling the GetCostAndUsage operation: operation GetCostAndUsage is scaffolded but not implemented in this emulator"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l05",
+  "step": 2,
+  "cmd": "aws ec2 describe-volumes --filters Name=volume-type,Values=gp2 --query \"Volumes[].[VolumeId,Size,State]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l05",
+  "step": 3,
+  "cmd": "aws ec2 modify-volume --volume-id vol-0a1b2c3d4e5f60718 --volume-type gp3",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidVolume.NotFound) when calling the ModifyVolume operation: The volume 'vol-0a1b2c3d4e5f60718' does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l05",
+  "step": 4,
+  "cmd": "aws ec2 describe-volumes --filters Name=status,Values=available --query \"Volumes[].[VolumeId,Size,CreateTime]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m10-l05",
+  "step": 5,
+  "cmd": "aws ec2 describe-addresses --query \"Addresses[?AssociationId==null].[PublicIp,AllocationId]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l01",
+  "step": 1,
+  "cmd": "aws sts get-caller-identity",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l01",
+  "step": 2,
+  "cmd": "aws ec2 describe-instances --query \"Reservations[].Instances[?PublicIpAddress!=null].[InstanceId,PublicIpAddress]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l01",
+  "step": 3,
+  "cmd": "aws ec2 describe-security-groups --filters Name=ip-permission.cidr,Values=0.0.0.0/0 --query \"SecurityGroups[].[GroupId,GroupName]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l01",
+  "step": 4,
+  "cmd": "aws iam get-account-summary --query \"SummaryMap.{MFARoot:AccountMFAEnabled,LlavesRoot:AccountAccessKeysPresent,Usuarios:Users}\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l01",
+  "step": 5,
+  "cmd": "aws s3api list-buckets --query \"Buckets[].Name\" --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l02",
+  "step": 1,
+  "cmd": "aws iam list-entities-for-policy --policy-arn arn:aws:iam::aws:policy/AdministratorAccess",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l02",
+  "step": 2,
+  "cmd": "aws iam generate-credential-report",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l02",
+  "step": 3,
+  "cmd": "aws iam get-credential-report --query Content --output text | base64 -d > credential-report.csv",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l02",
+  "step": 4,
+  "cmd": "aws accessanalyzer list-findings --analyzer-arn arn:aws:access-analyzer:us-east-1:123456789012:analyzer/acme-account --filter '{\"status\":{\"eq\":[\"ACTIVE\"]}}' --query \"findings[].[resourceType,resource,isPublic]\" --output text",
+  "result": "falta_recurso",
+  "detail": "resourceType: analyzer"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l02",
+  "step": 5,
+  "cmd": "aws accessanalyzer validate-policy --policy-type IDENTITY_POLICY --policy-document file://acme-deploy.json --query \"findings[].[findingType,issueCode]\" --output text",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--policy-document': Unable to load paramfile file://acme-deploy.json: [Errno 2] No such file or directory: 'acme-deploy.json'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l03",
+  "step": 1,
+  "cmd": "aws ssm put-parameter --name /acme/prod/JWT_SECRET --type SecureString --value \"$JWT_SECRET\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ValidationException) when calling the PutParameter operation: 1 validation error detected: Value at 'value' failed to satisfy constraint: Member must have length greater than or equal to 1"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l03",
+  "step": 2,
+  "cmd": "aws ssm get-parameters-by-path --path /acme/prod/ --recursive --query \"Parameters[].Name\" --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l03",
+  "step": 3,
+  "cmd": "aws ssm get-parameter-history --name /acme/prod/DATABASE_URL --query \"Parameters[].[Version,LastModifiedDate,LastModifiedUser]\" --output table",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ParameterNotFound) when calling the GetParameterHistory operation:"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l03",
+  "step": 4,
+  "cmd": "aws ecs describe-task-definition --task-definition acme-api --query \"taskDefinition.containerDefinitions[].environment[].name\" --output text",
+  "result": "otro_error",
+  "detail": "aws: [ERROR]: An error occurred (ClientException) when calling the DescribeTaskDefinition operation: Unable to describe task definition."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l04",
+  "step": 1,
+  "cmd": "aws ec2 get-ebs-encryption-by-default",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l04",
+  "step": 2,
+  "cmd": "aws ec2 enable-ebs-encryption-by-default",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l04",
+  "step": 3,
+  "cmd": "aws ec2 describe-volumes --filters Name=encrypted,Values=false --query \"Volumes[].[VolumeId,Size,Attachments[0].InstanceId]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l04",
+  "step": 4,
+  "cmd": "aws rds describe-db-instances --query \"DBInstances[].[DBInstanceIdentifier,StorageEncrypted]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l04",
+  "step": 5,
+  "cmd": "aws rds describe-db-parameters --db-parameter-group-name acme-pg16 --query \"Parameters[?ParameterName=='rds.force_ssl'].[ParameterName,ParameterValue]\" --output text",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (DBParameterGroupNotFound) when calling the DescribeDBParameters operation: DBParameterGroup not found: acme-pg16"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l04",
+  "step": 6,
+  "cmd": "aws s3api get-bucket-policy --bucket acme-prod-assets --query Policy --output text",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchBucket) when calling the GetBucketPolicy operation: The specified bucket does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l05",
+  "step": 1,
+  "cmd": "aws cloudtrail describe-trails --query \"trailList[].[Name,IsMultiRegionTrail,LogFileValidationEnabled,S3BucketName]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l05",
+  "step": 2,
+  "cmd": "aws cloudtrail get-trail-status --name acme-trail --query \"[IsLogging,LatestDeliveryTime]\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (TrailNotFoundException) when calling the GetTrailStatus operation: Unknown trail: arn:aws:cloudtrail:us-east-1:000000000000:trail/acme-trail for the user: 000000000000"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l05",
+  "step": 3,
+  "cmd": "aws cloudtrail lookup-events --lookup-attributes AttributeKey=EventName,AttributeValue=CreateAccessKey --max-results 5 --query \"Events[].[EventTime,Username]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l05",
+  "step": 4,
+  "cmd": "aws guardduty list-detectors",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l05",
+  "step": 5,
+  "cmd": "aws guardduty list-findings --detector-id 12abc34d567e8fa901bc2d34e56789f0 --finding-criteria '{\"Criterion\":{\"severity\":{\"GreaterThanOrEqual\":7}}}'",
+  "result": "falta_recurso",
+  "detail": "Type: InvalidInputException"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l05",
+  "step": 6,
+  "cmd": "aws securityhub get-findings --filters '{\"SeverityLabel\":[{\"Value\":\"CRITICAL\",\"Comparison\":\"EQUALS\"}],\"RecordState\":[{\"Value\":\"ACTIVE\",\"Comparison\":\"EQUALS\"}]}' --query \"Findings[].Title\" --max-items 5",
+  "result": "otro_error",
+  "detail": "aws: [ERROR]: An error occurred (InvalidAccessException) when calling the GetFindings operation: Account 000000000000 is not subscribed to AWS Security Hub CSPM"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l06",
+  "step": 1,
+  "cmd": "aws ec2 describe-security-group-rules --query \"SecurityGroupRules[?CidrIpv4=='0.0.0.0/0' && IsEgress==\\`false\\` && FromPort!=\\`443\\` && FromPort!=\\`80\\`].[GroupId,IpProtocol,FromPort,ToPort]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l06",
+  "step": 2,
+  "cmd": "aws rds describe-db-instances --query \"DBInstances[?PubliclyAccessible].[DBInstanceIdentifier,Endpoint.Address]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l06",
+  "step": 3,
+  "cmd": "aws s3control get-public-access-block --account-id 123456789012",
+  "result": "error_cliente",
+  "detail": "aws: [ERROR]: Could not connect to the endpoint URL: \"https://123456789012.127.0.0.1:9297/v20180820/configuration/publicAccessBlock\""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l06",
+  "step": 4,
+  "cmd": "aws ec2 describe-instances --query \"Reservations[].Instances[?MetadataOptions.HttpTokens!='required'].[InstanceId,MetadataOptions.HttpTokens]\" --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l06",
+  "step": 5,
+  "cmd": "aws ec2 modify-instance-metadata-options --instance-id i-0abc1234def567890 --http-tokens required --http-put-response-hop-limit 1",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidInstanceID.NotFound) when calling the ModifyInstanceMetadataOptions operation: The instance ID 'i-0abc1234def567890' does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m11-l06",
+  "step": 6,
+  "cmd": "aws ec2 describe-snapshots --owner-ids self --restorable-by-user-ids all --query \"Snapshots[].[SnapshotId,StartTime,Description]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m12-l04",
+  "step": 4,
+  "cmd": "aws wafv2 list-web-acls --scope REGIONAL --query \"WebACLs[].Name\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m13-l01",
+  "step": 1,
+  "cmd": "aws rds describe-db-instances --query 'DBInstances[].[DBInstanceIdentifier,BackupRetentionPeriod,MultiAZ,LatestRestorableTime]' --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m13-l01",
+  "step": 2,
+  "cmd": "aws s3api get-bucket-versioning --bucket acme-prod-uploads-123456789012",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchBucket) when calling the GetBucketVersioning operation: The specified bucket does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m13-l01",
+  "step": 3,
+  "cmd": "aws route53 list-resource-record-sets --hosted-zone-id Z0123456789ABCDEFGHIJ > dns-ejemplo.com.json",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchHostedZone) when calling the ListResourceRecordSets operation: No hosted zone found with ID: Z0123456789ABCDEFGHIJ"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m13-l01",
+  "step": 4,
+  "cmd": "aws ssm describe-parameters --query 'Parameters[].[Name,Type]' --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m13-l02",
+  "step": 1,
+  "cmd": "aws iam get-access-key-last-used --access-key-id AKIAIOSFODNN7EXAMPLE",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (AccessDenied) when calling the GetAccessKeyLastUsed operation: User: arn:aws:iam::000000000000:user/emulator is not authorized to perform iam:GetAccessKeyLastUsed on resource: access key AKIAIOSFODNN7EXAMPLE"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m13-l02",
+  "step": 2,
+  "cmd": "aws iam update-access-key --user-name deploy-bot --access-key-id AKIAIOSFODNN7EXAMPLE --status Inactive",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchEntity) when calling the UpdateAccessKey operation: The user with name deploy-bot cannot be found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m13-l02",
+  "step": 3,
+  "cmd": "aws iam attach-user-policy --user-name deploy-bot --policy-arn arn:aws:iam::aws:policy/AWSDenyAll",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchEntity) when calling the AttachUserPolicy operation: The user with name deploy-bot cannot be found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m13-l02",
+  "step": 4,
+  "cmd": "aws cloudtrail lookup-events --lookup-attributes AttributeKey=AccessKeyId,AttributeValue=AKIAIOSFODNN7EXAMPLE --query 'Events[].[EventTime,EventSource,EventName]' --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m13-l02",
+  "step": 5,
+  "cmd": "aws ec2 create-snapshot --volume-id vol-0abc1234def567890 --description 'IR-2026-11-29 evidencia i-0abc1234def567890'",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidVolume.NotFound) when calling the CreateSnapshot operation: The volume 'vol-0abc1234def567890' does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m13-l02",
+  "step": 6,
+  "cmd": "aws ec2 modify-instance-attribute --instance-id i-0abc1234def567890 --groups sg-0aa11bb22cc33dd44",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidInstanceID.NotFound) when calling the ModifyInstanceAttribute operation: The instance ID 'i-0abc1234def567890' does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m13-l03",
+  "step": 2,
+  "cmd": "aws rds restore-db-instance-to-point-in-time --source-db-instance-identifier acme-prod --target-db-instance-identifier acme-gameday --use-latest-restorable-time --db-subnet-group-name acme-db-private --vpc-security-group-ids sg-0db00000 --no-publicly-accessible",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (DBInstanceNotFound) when calling the RestoreDBInstanceToPointInTime operation: The source instance could not be found: acme-prod"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m13-l03",
+  "step": 6,
+  "cmd": "aws rds delete-db-instance --db-instance-identifier acme-gameday --skip-final-snapshot --delete-automated-backups",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (DBInstanceNotFound) when calling the DeleteDBInstance operation: DBInstance acme-gameday not found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l01",
+  "step": 1,
+  "cmd": "aws cloudwatch get-metric-statistics --namespace AWS/EC2 --metric-name CPUUtilization --dimensions Name=InstanceId,Value=i-0abc123def4567890 --start-time 2026-11-04T00:00:00Z --end-time 2026-11-18T00:00:00Z --period 86400 --statistics Maximum --query \"sort_by(Datapoints,&Timestamp)[].[Timestamp,Maximum]\" --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l01",
+  "step": 2,
+  "cmd": "aws cloudwatch get-metric-statistics --namespace CWAgent --metric-name mem_used_percent --dimensions Name=InstanceId,Value=i-0abc123def4567890 --start-time 2026-11-04T00:00:00Z --end-time 2026-11-18T00:00:00Z --period 86400 --statistics Maximum --query \"sort_by(Datapoints,&Timestamp)[].[Timestamp,Maximum]\" --output text",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l01",
+  "step": 3,
+  "cmd": "aws ce get-cost-and-usage --time-period Start=2026-10-01,End=2026-11-01 --granularity MONTHLY --metrics UnblendedCost --query \"ResultsByTime[0].Total.UnblendedCost.Amount\"",
+  "result": "no_implementado",
+  "detail": "aws: [ERROR]: An error occurred (NotImplemented) when calling the GetCostAndUsage operation: operation GetCostAndUsage is scaffolded but not implemented in this emulator"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l02",
+  "step": 1,
+  "cmd": "aws sqs create-queue --queue-name acme-prod-jobs-dlq --attributes MessageRetentionPeriod=1209600",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l02",
+  "step": 2,
+  "cmd": "aws sqs get-queue-attributes --queue-url https://sqs.us-east-1.amazonaws.com/123456789012/acme-prod-jobs-dlq --attribute-names QueueArn",
+  "result": "otro_error",
+  "detail": "aws: [ERROR]: An error occurred (InvalidAddress) when calling the GetQueueAttributes operation: The address https://sqs.us-east-1.amazonaws.com/ is not valid for this endpoint."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l02",
+  "step": 3,
+  "cmd": "aws sqs create-queue --queue-name acme-prod-jobs --attributes file://cola.json",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--attributes': Unable to load paramfile file://cola.json: [Errno 2] No such file or directory: 'cola.json'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l02",
+  "step": 4,
+  "cmd": "aws sqs send-message --queue-url https://sqs.us-east-1.amazonaws.com/123456789012/acme-prod-jobs --message-body '{\"type\":\"daily-summary\",\"idempotencyKey\":\"daily-summary:2026-11-18\"}'",
+  "result": "otro_error",
+  "detail": "aws: [ERROR]: An error occurred (InvalidAddress) when calling the SendMessage operation: The address https://sqs.us-east-1.amazonaws.com/ is not valid for this endpoint."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l02",
+  "step": 5,
+  "cmd": "aws sqs receive-message --queue-url https://sqs.us-east-1.amazonaws.com/123456789012/acme-prod-jobs --wait-time-seconds 20",
+  "result": "otro_error",
+  "detail": "aws: [ERROR]: An error occurred (InvalidAddress) when calling the ReceiveMessage operation: The address https://sqs.us-east-1.amazonaws.com/ is not valid for this endpoint."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l03",
+  "step": 2,
+  "cmd": "aws application-autoscaling register-scalable-target --service-namespace ecs --scalable-dimension ecs:service:DesiredCount --resource-id service/acme-staging/api --min-capacity 2 --max-capacity 6",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (ValidationException) when calling the RegisterScalableTarget operation: ECS service doesn't exist: service/acme-staging/api"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l03",
+  "step": 3,
+  "cmd": "aws application-autoscaling put-scaling-policy --service-namespace ecs --scalable-dimension ecs:service:DesiredCount --resource-id service/acme-staging/api --policy-name cpu-60 --policy-type TargetTrackingScaling --target-tracking-scaling-policy-configuration file://cpu60.json",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--target-tracking-scaling-policy-configuration': Unable to load paramfile file://cpu60.json: [Errno 2] No such file or directory: 'cpu60.json'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l03",
+  "step": 4,
+  "cmd": "aws application-autoscaling describe-scaling-activities --service-namespace ecs --resource-id service/acme-staging/api --query \"ScalingActivities[].[StartTime,Description,StatusCode]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l03",
+  "step": 5,
+  "cmd": "aws rds reboot-db-instance --db-instance-identifier acme-staging --force-failover",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (DBInstanceNotFound) when calling the RebootDBInstance operation: DBInstance not found: acme-staging"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l04",
+  "step": 1,
+  "cmd": "aws organizations create-organization --feature-set ALL",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l04",
+  "step": 2,
+  "cmd": "aws organizations create-account --email aws+acme-prod@ejemplo.com --account-name acme-prod",
+  "result": "no_implementado",
+  "detail": "aws: [ERROR]: An error occurred (NotImplemented) when calling the CreateAccount operation: operation CreateAccount is scaffolded but not implemented in this emulator"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l04",
+  "step": 3,
+  "cmd": "aws organizations list-accounts --query \"Accounts[].[Name,Id,Status]\" --output table",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "terminal",
+  "lesson": "m14-l04",
+  "step": 4,
+  "cmd": "aws sts assume-role --role-arn arn:aws:iam::210987654321:role/OrganizationAccountAccessRole --role-session-name configuracion-inicial",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (AccessDenied) when calling the AssumeRole operation: User: arn:aws:iam::000000000000:user/emulator is not authorized to perform: sts:AssumeRole on resource: arn:aws:iam::210987654321:role/OrganizationAccount"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m15-l03",
+  "step": 1,
+  "cmd": "aws s3 sync storybook-static s3://acme-docs --delete",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: The user-provided path storybook-static does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m15-l03",
+  "step": 2,
+  "cmd": "aws s3 cp storybook-static/index.html s3://acme-docs/index.html --cache-control \"no-cache\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: The user-provided path storybook-static/index.html does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m15-l03",
+  "step": 3,
+  "cmd": "aws cloudfront create-invalidation --distribution-id E2EXAMPLE123 --paths \"/\" \"/index.html\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchDistribution) when calling the CreateInvalidation operation: The specified distribution does not exist."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m16-l02",
+  "step": 1,
+  "cmd": "aws iam create-role --role-name auditoria-externa --assume-role-policy-document file://trust.json --max-session-duration 3600",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: An error occurred (ParamValidation): Error parsing parameter '--assume-role-policy-document': Unable to load paramfile file://trust.json: [Errno 2] No such file or directory: 'trust.json'"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m16-l02",
+  "step": 2,
+  "cmd": "aws iam attach-role-policy --role-name auditoria-externa --policy-arn arn:aws:iam::aws:policy/SecurityAudit",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchEntity) when calling the AttachRolePolicy operation: The role with name auditoria-externa cannot be found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m16-l02",
+  "step": 3,
+  "cmd": "aws iam attach-role-policy --role-name auditoria-externa --policy-arn arn:aws:iam::aws:policy/job-function/ViewOnlyAccess",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchEntity) when calling the AttachRolePolicy operation: The role with name auditoria-externa cannot be found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m16-l02",
+  "step": 4,
+  "cmd": "aws sts assume-role --role-arn arn:aws:iam::123456789012:role/auditoria-externa --role-session-name auditoria-acme-2026-11 --external-id acme-2026-11-7f3c9a1e",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (AccessDenied) when calling the AssumeRole operation: User: arn:aws:iam::000000000000:user/emulator is not authorized to perform: sts:AssumeRole on resource: arn:aws:iam::123456789012:role/auditoria-externa"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m16-l02",
+  "step": 5,
+  "cmd": "aws sts get-caller-identity --profile cliente-acme",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: The config profile (cliente-acme) could not be found"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m16-l02",
+  "step": 6,
+  "cmd": "aws iam get-role --role-name auditoria-externa --query Role.RoleLastUsed",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchEntity) when calling the GetRole operation: The role with name auditoria-externa cannot be found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m16-l03",
+  "step": 1,
+  "cmd": "aws sts get-caller-identity --profile cliente-acme",
+  "result": "falta_archivo_o_perfil",
+  "detail": "aws: [ERROR]: The config profile (cliente-acme) could not be found"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m16-l04",
+  "step": 2,
+  "cmd": "aws rds describe-db-instances --db-instance-identifier acme-prod --query \"DBInstances[0].[PubliclyAccessible,VpcSecurityGroups[0].VpcSecurityGroupId]\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (DBInstanceNotFound) when calling the DescribeDBInstances operation: DBInstance acme-prod not found."
+ },
+ {
+  "src": "terminal",
+  "lesson": "m16-l04",
+  "step": 3,
+  "cmd": "aws ec2 describe-security-groups --group-ids sg-0d4e5f6a --query \"SecurityGroups[0].IpPermissions[].[FromPort,IpRanges[].CidrIp]\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (InvalidGroup.NotFound) when calling the DescribeSecurityGroups operation: The security group 'sg-0d4e5f6a' does not exist"
+ },
+ {
+  "src": "terminal",
+  "lesson": "m16-l04",
+  "step": 4,
+  "cmd": "aws rds describe-db-instances --db-instance-identifier acme-prod --query \"DBInstances[0].[DBInstanceIdentifier,PubliclyAccessible]\" > evidencia/H-01-rds.json",
+  "result": "falta_archivo_o_perfil",
+  "detail": "bash: line 1: evidencia/H-01-rds.json: No such file or directory"
+ },
+ {
+  "src": "audit",
+  "lesson": "iam-root",
+  "step": 0,
+  "cmd": "aws iam get-account-summary --query \"SummaryMap.[AccountMFAEnabled,AccountAccessKeysPresent]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "iam-humans",
+  "step": 0,
+  "cmd": "aws iam generate-credential-report && aws iam get-credential-report --query Content --output text | base64 -d",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "iam-keys",
+  "step": 0,
+  "cmd": "aws iam list-access-keys --user-name NOMBRE --query \"AccessKeyMetadata[].[AccessKeyId,CreateDate,Status]\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchEntity) when calling the ListAccessKeys operation: The user with name NOMBRE cannot be found."
+ },
+ {
+  "src": "audit",
+  "lesson": "iam-admin",
+  "step": 0,
+  "cmd": "aws iam list-entities-for-policy --policy-arn arn:aws:iam::aws:policy/AdministratorAccess",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "iam-oidc",
+  "step": 0,
+  "cmd": "aws iam list-open-id-connect-providers",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "iam-analyzer",
+  "step": 0,
+  "cmd": "aws accessanalyzer list-analyzers --query \"analyzers[].[name,status]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "net-ssh",
+  "step": 0,
+  "cmd": "aws ec2 describe-security-groups --filters Name=ip-permission.cidr,Values=0.0.0.0/0 Name=ip-permission.from-port,Values=22 --query \"SecurityGroups[].[GroupId,GroupName]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "net-db",
+  "step": 0,
+  "cmd": "aws rds describe-db-instances --query \"DBInstances[].[DBInstanceIdentifier,PubliclyAccessible]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "net-sgref",
+  "step": 0,
+  "cmd": "aws ec2 describe-security-groups --query \"SecurityGroups[].[GroupName,IpPermissions[].IpRanges[].CidrIp]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "net-ssm",
+  "step": 0,
+  "cmd": "aws ssm describe-instance-information --query \"InstanceInformationList[].[InstanceId,PingStatus]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "data-backup",
+  "step": 0,
+  "cmd": "aws rds describe-db-instances --query \"DBInstances[].[DBInstanceIdentifier,BackupRetentionPeriod]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "data-s3",
+  "step": 0,
+  "cmd": "aws s3control get-public-access-block --account-id 123456789012",
+  "result": "error_cliente",
+  "detail": "aws: [ERROR]: Could not connect to the endpoint URL: \"https://123456789012.127.0.0.1:9297/v20180820/configuration/publicAccessBlock\""
+ },
+ {
+  "src": "audit",
+  "lesson": "data-encrypt",
+  "step": 0,
+  "cmd": "aws rds describe-db-instances --query \"DBInstances[].[DBInstanceIdentifier,StorageEncrypted]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "data-version",
+  "step": 0,
+  "cmd": "aws s3api get-bucket-versioning --bucket NOMBRE",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchBucket) when calling the GetBucketVersioning operation: The specified bucket does not exist"
+ },
+ {
+  "src": "audit",
+  "lesson": "comp-imds",
+  "step": 0,
+  "cmd": "aws ec2 describe-instances --query \"Reservations[].Instances[].[InstanceId,MetadataOptions.HttpTokens]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "comp-patch",
+  "step": 0,
+  "cmd": "aws ssm describe-instance-patch-states --instance-ids i-0123456789abcdef0",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "comp-role",
+  "step": 0,
+  "cmd": "aws iam list-attached-role-policies --role-name NOMBRE",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (NoSuchEntity) when calling the ListAttachedRolePolicies operation: The role with name NOMBRE cannot be found."
+ },
+ {
+  "src": "audit",
+  "lesson": "sec-store",
+  "step": 0,
+  "cmd": "aws ssm describe-parameters --query \"Parameters[].[Name,Type]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "obs-trail",
+  "step": 0,
+  "cmd": "aws cloudtrail describe-trails --query \"trailList[].[Name,IsMultiRegionTrail,S3BucketName]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "obs-alarms",
+  "step": 0,
+  "cmd": "aws cloudwatch describe-alarms --query \"MetricAlarms[].[AlarmName,StateValue]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "obs-guard",
+  "step": 0,
+  "cmd": "aws guardduty list-detectors",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "obs-logs",
+  "step": 0,
+  "cmd": "aws logs describe-log-groups --query \"logGroups[].[logGroupName,retentionInDays]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "cost-budget",
+  "step": 0,
+  "cmd": "aws budgets describe-budgets --account-id 123456789012 --query \"Budgets[].[BudgetName,BudgetLimit.Amount]\"",
+  "result": "falta_recurso",
+  "detail": "aws: [ERROR]: An error occurred (AccessDeniedException) when calling the DescribeBudgets operation: You are not authorized to use this operation with the given parameters."
+ },
+ {
+  "src": "audit",
+  "lesson": "cost-waste",
+  "step": 0,
+  "cmd": "aws ec2 describe-volumes --filters Name=status,Values=available --query \"Volumes[].[VolumeId,Size]\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "cost-tags",
+  "step": 0,
+  "cmd": "aws resourcegroupstaggingapi get-resources --query \"ResourceTagMappingList[?!Tags].ResourceARN\"",
+  "result": "ok",
+  "detail": ""
+ },
+ {
+  "src": "audit",
+  "lesson": "cost-size",
+  "step": 0,
+  "cmd": "aws compute-optimizer get-ec2-instance-recommendations",
+  "result": "otro_error",
+  "detail": "aws: [ERROR]: An error occurred (OptInRequiredException) when calling the GetEC2InstanceRecommendations operation: The account is not opted in to Compute Optimizer."
+ }
+]

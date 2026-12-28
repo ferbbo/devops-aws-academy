@@ -169,9 +169,67 @@ function parseLesson(file, expectedId) {
   return { id: fm.id, title: fm.title, minutes: fm.minutes, summary: fm.summary, objectives: (fm.objectives || []).map((o) => inline(o)), html, quiz, terminal, lab, words };
 }
 
+// ---------- emulador: variantes locales y medición ----------
+const EMU_LEVELS = ['completo', 'parcial', 'no'];
+// La misma regla que usa scripts/emulador/probar-labs.py para decidir qué es un comando.
+const EMU_CMD = /^(aws|psql|pg_dump|curl|terraform|bash|cd|mkdir|echo|printf|python3|cp|rm|cat|sleep|export|unset|PGPASSWORD=|[A-Z_][A-Z0-9_]*=|[a-z_]+\(\) \{)/;
+function loadEmulator(lessonIds) {
+  const file = path.join(ROOT, 'content/emulador.yml');
+  const out = {};
+  if (!fs.existsSync(file)) return out;
+  let raw;
+  try {
+    raw = yaml.load(fs.readFileSync(file, 'utf8')) || {};
+  } catch (e) {
+    err('content/emulador.yml', `YAML inválido: ${e.message.split('\n')[0]}`);
+    return out;
+  }
+  for (const [id, e] of Object.entries(raw)) {
+    const w = `content/emulador.yml [${id}]`;
+    if (!lessonIds.has(id)) err(w, 'la lección no existe en curriculum.yml');
+    if (!EMU_LEVELS.includes(e?.nivel)) err(w, `"nivel" debe ser uno de: ${EMU_LEVELS.join(', ')}`);
+    if (!isStr(e?.nota)) err(w, 'falta "nota"');
+    let lab = null;
+    if (e?.lab) {
+      if (e.nivel === 'no') err(w, 'una lección con nivel "no" no puede tener lab local');
+      if (!isStr(e.lab.title)) err(w, 'lab: falta "title"');
+      if (!Array.isArray(e.lab.steps) || e.lab.steps.length < 3 || !e.lab.steps.every(isStr)) err(w, 'lab: "steps" necesita al menos 3 textos');
+      for (const st of e.lab.steps || []) if ((String(st).match(/`/g) || []).length % 2) err(w, `lab: comillas invertidas sin cerrar en "${String(st).slice(0, 50)}…"`);
+      // Los fragmentos de código que son comandos se marcan para poder copiarlos con un clic.
+      const funcs = new Set((e.lab.steps || []).flatMap((x) => [...String(x).matchAll(/`([a-z_]+)\(\) \{/g)].map((m) => m[1])));
+      const isCmd = (t) => EMU_CMD.test(t) || funcs.has(t.split(/\s+/)[0]);
+      const mark = (h) => h.replace(/<code>([\s\S]*?)<\/code>/g, (all, c) => (isCmd(c.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')) ? `<code class="cmd" title="Clic para copiar">${c}</code>` : all));
+      lab = { title: e.lab.title || '', time: e.lab.time || '', intro: e.lab.intro ? inline(e.lab.intro) : '', steps: (e.lab.steps || []).map((x) => mark(inline(String(x).trim()))) };
+    } else if (e?.nivel !== 'no') err(w, 'una lección con nivel "completo" o "parcial" necesita un lab local');
+    out[id] = { nivel: e?.nivel, nota: inline(e?.nota || ''), lab };
+  }
+  return out;
+}
+// Resultado de ejecutar contra el emulador cada comando `aws` del curso (scripts/emulador).
+function loadMeasurement() {
+  const m = { steps: {}, audit: {}, pass: null, limit: null, total: 0, ok: 0 };
+  const f = path.join(ROOT, 'docs/emulador/resultados-comandos.json');
+  if (fs.existsSync(f)) {
+    for (const r of JSON.parse(fs.readFileSync(f, 'utf8'))) {
+      m.total++;
+      if (r.result === 'ok') m.ok++;
+      if (r.src === 'terminal' && r.result === 'ok') m.steps[`${r.lesson}#${r.step}`] = true;
+      if (r.src === 'audit') m.audit[r.lesson] = r.result === 'ok';
+    }
+  }
+  const e = path.join(ROOT, 'docs/emulador/escenarios.txt');
+  if (fs.existsSync(e)) {
+    const t = fs.readFileSync(e, 'utf8').match(/PASS=(\d+) FAIL=(\d+) LIMIT=(\d+)/);
+    if (t) Object.assign(m, { pass: Number(t[1]), limit: Number(t[3]) });
+  }
+  return m;
+}
+
 // ---------- cargar currículo ----------
 const cur = yaml.load(fs.readFileSync(path.join(ROOT, 'content/curriculum.yml'), 'utf8'));
 const course = { ...cur.course, phases: cur.phases, modules: [] };
+const EMU = loadEmulator(new Set(cur.modules.flatMap((m) => m.lessons.map((l) => l.id))));
+const MEASURE = loadMeasurement();
 let total = 0;
 let done = 0;
 let totalWords = 0;
@@ -199,6 +257,8 @@ for (const mod of cur.modules) {
       done++;
       totalWords += parsed.words;
       delete parsed.words;
+      if (EMU[l.id]) parsed.emu = EMU[l.id];
+      if (parsed.terminal) parsed.terminal.steps.forEach((st, i) => { if (MEASURE.steps[`${l.id}#${i + 1}`]) st.emu = true; });
       outMod.lessons.push(parsed);
     }
   }
@@ -224,7 +284,8 @@ const read = (f) => fs.readFileSync(path.join(ROOT, 'src', f), 'utf8');
 const css = read('app.css');
 const js = ['store.js', 'tools-data.js', 'views.js', 'terminal.js', 'selector.js', 'audit.js', 'app.js'].map((f) => `// ---- ${f}\n${read(f)}`).join('\n');
 const shell = read('shell.html');
-const contentJs = `window.COURSE = ${JSON.stringify(course)};\n`;
+const emuMeta = { audit: MEASURE.audit, pass: MEASURE.pass, limit: MEASURE.limit, comandos: MEASURE.total, comandosOk: MEASURE.ok };
+const contentJs = `window.COURSE = ${JSON.stringify(course)};\nwindow.EMU = ${JSON.stringify(emuMeta)};\n`;
 const TITLE = cur.course.title;
 const FONTS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">';
 

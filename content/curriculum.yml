@@ -39,6 +39,9 @@ modules:
       - id: m00-l03
         title: "La escalera de infraestructura"
         scope: "Etapas 0 a 4 con costo mensual, cuándo subir de etapa, señales. Modelo mental central del curso."
+      - id: m00-l04
+        title: "Tres bancos de práctica: simulador, emulador y cuenta real"
+        scope: "Terminal simulada, AWS Emulator en local y cuenta real: qué da cada uno. Instalar el emulador con Docker sin telemetría, conectar la CLI, puertos de recursos, límites y reglas de uso."
 
   - id: m01
     phase: f1

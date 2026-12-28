@@ -51,7 +51,7 @@ const Terminal = (() => {
       }
       input.disabled = false;
       input.placeholder = '';
-      $('.term-task').innerHTML = `<span class="label">Tarea ${step + 1} de ${total}</span>${ex.steps[step].task}`;
+      $('.term-task').innerHTML = `<span class="label">Tarea ${step + 1} de ${total}${ex.steps[step].emu ? ' · este comando funciona igual en el emulador local' : ''}</span>${ex.steps[step].task}`;
     }
     function advance() {
       const s = ex.steps[step];
@@ -140,7 +140,7 @@ const Terminal = (() => {
         lastMod = l.mod;
         html += `<p class="gym-mod">${l.mod.label} · ${esc(l.mod.title)}</p><div class="gym-list">`;
       }
-      html += `<div class="gym-item" data-gym="${l.id}"><div class="gym-row"><span class="id mono muted">${l.id.toUpperCase()}</span><span><span class="t">${esc(l.terminal.title)}</span><span class="s">${l.terminal.steps.length} pasos · de la lección <a href="#${l.id}">${esc(l.title)}</a></span></span><span class="btn-row"><span class="chip${Store.s.term[l.id] ? ' ok' : ''}">${Store.s.term[l.id] ? 'Hecho' : 'Pendiente'}</span><button type="button" class="btn small" data-gym-open="${l.id}" aria-expanded="false">Practicar</button></span></div><div class="gym-slot" hidden></div></div>`;
+      html += `<div class="gym-item" data-gym="${l.id}"><div class="gym-row"><span class="id mono muted">${l.id.toUpperCase()}</span><span><span class="t">${esc(l.terminal.title)}</span><span class="s">${l.terminal.steps.length} pasos${l.terminal.steps.some((x) => x.emu) ? ` (${l.terminal.steps.filter((x) => x.emu).length} funcionan tal cual en el emulador)` : ''} · de la lección <a href="#${l.id}">${esc(l.title)}</a></span></span><span class="btn-row"><span class="chip${Store.s.term[l.id] ? ' ok' : ''}">${Store.s.term[l.id] ? 'Hecho' : 'Pendiente'}</span><button type="button" class="btn small" data-gym-open="${l.id}" aria-expanded="false">Practicar</button></span></div><div class="gym-slot" hidden></div></div>`;
     }
     if (lastMod) html += '</div>';
     return `<div class="page">
